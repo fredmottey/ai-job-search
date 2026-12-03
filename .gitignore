@@ -78,13 +78,13 @@ documents/linkedin/**
 documents/diplomas/**
 documents/references/**
 documents/projects/**
-# Also where /interview saves its prep packs (interview_prep_<stage>.md): these
+# Legacy archive. /interview now saves prep packs (interview-prep-<role-slug>-<stage>.md) in Companies/<company-slug>/: these
 # name the employers applied to, quote what was submitted, and set out the
 # candidate's weak points.
 documents/applications/**
 documents/postings/**
 # Belt-and-braces, not the primary guard: nothing writes here. Prep packs land
-# in documents/applications/<company>_<role>/, covered above. Kept because
+# in Companies/<company-slug>/ (ignored below). Kept because
 # tools/security_guards.py pins it in REQUIRED_IGNORE_RULES.
 documents/interview/**
 !documents/**/.gitkeep
@@ -121,3 +121,28 @@ company_research/*.json
 
 # Brainstorm mockups (superpowers visual companion) - never ship
 .superpowers/
+
+# Local telemetry (tools/telemetry.py events, the OpenTelemetry relay's copy and
+# its config). Search-pipeline history and personal tooling - never commit.
+telemetry/
+
+# One-page Markdown resumes, per-company research and case studies, the
+# saved-postings inbox and the interview drill workspace. Your own files in these
+# folders are personal (contact details, employers applied to, weak points) and
+# never committed. Only the shared tooling and templates are re-included below.
+# `dir/*` (not `dir/`) so the negations can reach inside: git cannot re-include
+# a file whose parent directory is itself excluded.
+Resumes/*
+!Resumes/CLAUDE.md
+!Resumes/scripts/
+!Resumes/style/
+!Resumes/*.example.md
+Companies/*
+!Companies/_template/
+!Companies/_sources.example.md
+Interesting Job Postings/
+Drills/*
+!Drills/banks/
+!Drills/coding/
+!Drills/RESOURCES.md
+!Drills/*.example.md

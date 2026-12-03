@@ -7,6 +7,8 @@ framework_version: 1.1.1
 <!-- SETUP: This file is populated by running /setup -->
 <!-- After running /setup, all sections will be filled with your actual information -->
 
+> **Source of truth:** `Resumes/master.md` holds every approved bullet, number and wording preference, plus a **"Do not claim"** list. Read it before writing any resume, cover letter or case study, or scoring a posting. If this file and `master.md` disagree, `master.md` wins.
+
 ## Identity
 - **Name:** [YOUR_NAME]
 - **Location:** [YOUR_ADDRESS]
@@ -15,6 +17,7 @@ framework_version: 1.1.1
 - **LinkedIn:** [YOUR_LINKEDIN_URL]
 - **GitHub:** [YOUR_GITHUB_URL]
 - **Status:** [YOUR_EMPLOYMENT_STATUS]
+- **Work authorization:** [e.g. "US citizen, no sponsorship needed" / "needs visa sponsorship"; security clearance held, if any]
 - **Constraints:** [YOUR_COMMUTE_OR_LOCATION_CONSTRAINTS]
 
 ### Languages
@@ -26,6 +29,26 @@ a hard no, not a gap to smooth over. -->
 | Language | Level | Notes |
 |----------|-------|-------|
 | [LANGUAGE] | [LEVEL, e.g. "Native" / "C2" / "B1/B2 (conversational)"] | [optional] |
+
+## Target Roles and Review Lenses
+<!-- Filled by /setup (section: targets). Read by /rank and 04-job-evaluation.md (career
+alignment), /resume-review and the resume-reviewer agent (the two reviewer lenses), and /drill
+(which question banks to weight). Keep the names identical to the bank names in Drills/banks/. -->
+
+**Target role families (ranked):**
+1. [ROLE_FAMILY_1, e.g. "Backend Software Engineer (Senior)"]
+2. [ROLE_FAMILY_2]
+3. [ROLE_FAMILY_3, optional]
+
+**Resume reviewer lenses** (every resume is read by both, whatever the posting's title):
+- **Primary lens:** [e.g. "Backend Engineering hiring manager": the manager you most want to convince]
+- **Adjacent lens:** [e.g. "Platform Engineering manager": a peer manager who would sit on the same panel]
+
+**Drill tracks** (bank files in `Drills/banks/`, with the share of new cards per day):
+- [TRACK_PREFIX, e.g. BE] `[bank-file.md]`: [SHARE, e.g. 50%]
+- [TRACK_PREFIX] `[bank-file.md]`: [SHARE]
+
+**Deal-breakers:** [e.g. contract-only roles; on-site outside your metro area]
 
 ## Education
 

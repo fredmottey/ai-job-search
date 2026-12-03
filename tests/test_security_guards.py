@@ -678,8 +678,8 @@ class GitignorePatternBehaviorTests(unittest.TestCase):
         # Two fragments, not one literal: #329 split the path across Step 1
         # (which derives the archive folder) and Step 3 (which names the file),
         # so either half can move independently and each must be pinned.
-        folder = "documents/applications/<company>_<role>/"
-        filename = "interview_prep_<stage>.md"
+        folder = "Companies/<company-slug>/"
+        filename = "interview-prep-<role-slug>-<stage>.md"
         spec = (REPO_ROOT / ".claude" / "commands" / "interview.md").read_text(encoding="utf-8")
         for fragment in (folder, filename):
             # assertTrue, not assertIn: the haystack is the whole command spec,
@@ -698,7 +698,7 @@ class GitignorePatternBehaviorTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(result.returncode, 0, f"{path}: not ignored by the shipped .gitignore")
-        self.assertIn("documents/applications/**", result.stdout)
+        self.assertIn("Companies/", result.stdout)
 
 
 class GitignoreNegationTests(GuardRepoFixture):

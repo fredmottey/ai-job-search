@@ -322,6 +322,7 @@ def cmd_apply(args) -> int:
         sys.exit("results file must be a JSON array of scoring objects")
 
     rows, expired, unreachable, gave_up, errors = [], [], [], [], []
+    tel = []  # (status, error_type, fields) per result, emitted after the write
     for result in results:
         if not isinstance(result, dict):
             errors.append({"key": None, "error": "result is not an object"})
@@ -374,6 +375,9 @@ def cmd_apply(args) -> int:
                 "fetch_attempts": attempts,
                 "last_fetch_error": entry.get("last_fetch_error"),
             }
+            tel.append(("error", None, {"key": key, "portal": entry.get("portal"), "outcome": "unreachable",
+                                        "fetch_error": error or None, "fetch_attempts": attempts,
+                                        "fetch_method": result.get("fetch_method")}))
             if attempts >= UNREACHABLE_MAX_ATTEMPTS and now - first >= UNREACHABLE_MIN_SPAN:
                 # The retry fields stay on the entry as its history; `--all`
                 # can still revive it, like any other expired entry.
@@ -386,6 +390,8 @@ def cmd_apply(args) -> int:
             continue
 
         if status == "expired":
+            tel.append(("ok", None, {"key": key, "portal": entry.get("portal"), "outcome": "expired",
+                                     "fetch_method": result.get("fetch_method")}))
             entry["status"] = "expired"
             for field in (*RETRY_FIELDS, "expired_reason"):
                 entry.pop(field, None)
@@ -429,6 +435,7 @@ def cmd_apply(args) -> int:
             entry.pop("location", None)  # legacy verdict, never a place
         for field in (*RETRY_FIELDS, "expired_reason"):
             entry.pop(field, None)  # fetched after all: the retry history is moot
+        previous_score = entry.get("rank_score")
         entry["status"] = "ranked"
         entry["rank_score"] = score
         entry["rank_verdict"] = band(score)
@@ -458,6 +465,13 @@ def cmd_apply(args) -> int:
         # a ⚠ verdict stores without the "posting_guard:" prefix. A rescoring
         # result without a guard drops a stale one - absence means "not run",
         # and last run's verdict would mislabel this run's fetch.
+        # Which escalation step returned the posting (optional; telemetry and
+        # debugging only). A rescore without one drops the stale value.
+        method = result.get("fetch_method")
+        if isinstance(method, str) and method.strip():
+            entry["fetch_method"] = method.strip()[:40]
+        else:
+            entry.pop("fetch_method", None)
         guard = result.get("guard")
         if isinstance(guard, str) and guard.strip():
             text = guard.strip()
@@ -467,6 +481,12 @@ def cmd_apply(args) -> int:
         else:
             entry.pop("guard", None)
 
+        tel.append(("ok", None, {"key": key, "portal": entry.get("portal"), "query": entry.get("query"),
+                                 "outcome": "scored", "score": score, "previous_score": previous_score,
+                                 "fit": entry.get("fit"), "scores": result.get("scores"),
+                                 "location_verdict": entry["location_verdict"],
+                                 "guard_flagged": entry.get("guard") not in (None, "clean"),
+                                 "fetch_method": result.get("fetch_method")}))
         rows.append(
             {
                 "key": key,
@@ -490,6 +510,7 @@ def cmd_apply(args) -> int:
 
     if not args.dry_run:
         save_state(args.state, doc)
+        _emit_rank_telemetry(args, tel, rows, expired, unreachable, gave_up, errors)
 
     rows.sort(key=lambda r: (r["score"], r["urgent"]), reverse=True)
     veto = lambda r: r["location_verdict"] == "FAIL" or r["language_gate"] == "FAIL"
@@ -511,6 +532,34 @@ def cmd_apply(args) -> int:
         )
     )
     return 1 if errors else 0
+
+
+def _emit_rank_telemetry(args, tel, rows, expired, unreachable, gave_up, errors) -> None:
+    """Log one `rank.job` event per result and a `rank.run` summary.
+
+    Only for the real workspace state: a run against another --state (tests,
+    experiments) says nothing about this search pipeline. Telemetry never
+    fails the command - any problem importing or writing is swallowed.
+    """
+    try:
+        if Path(args.state).resolve() != STATE.resolve():
+            return
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import telemetry
+    except Exception:
+        return
+    run_id = os.environ.get("CJ_RUN_ID") or telemetry.new_run_id("rank")
+    for status, _etype, fields in tel:
+        etype = None
+        if status == "error":
+            etype = telemetry.classify_fetch_error(fields.get("fetch_error"))
+        telemetry.emit("rank.job", run_id=run_id, status=status, error_type=etype, **fields)
+    telemetry.emit(
+        "rank.run", run_id=run_id, status="error" if errors else "ok",
+        error_type="unclassified" if errors else None,
+        scored=len(rows), expired=len(expired), unreachable=len(unreachable),
+        gave_up=len(gave_up), errors=len(errors),
+    )
 
 
 def _force_utf8_output() -> None:

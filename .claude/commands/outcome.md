@@ -3,7 +3,7 @@
 You are recording what happened to a job application: progress updates (interview invitations, stages completed, offers) and final resolutions (hired, rejected, no response). The data lands in two places the framework already reads but nothing systematically writes:
 
 - `job_search_tracker.csv` - the status column that `/scrape` and `/rank` use for dedup and exclusion
-- `documents/applications/<company>_<role>/` - the per-application archive (posting, submitted drafts, `outcome.md`) that `/setup` Path A mines to calibrate `04-job-evaluation.md` and surface STAR candidates
+- `Companies/<company-slug>/` - the per-company folder, holding for this application `posting-<role-slug>.md`, the submitted documents and `outcome-<role-slug>.md`, which `/setup` Path A mines to calibrate `04-job-evaluation.md` and surface STAR candidates
 
 `/outcome` writes the data; `/setup` interprets it. This command never edits the evaluation framework or profile files itself.
 
@@ -43,7 +43,7 @@ Follow these steps **in order**.
 
    **Deadline urgency is the one clock that does apply to a drafted row.** Show the `deadline` column when the row has one and leave it blank otherwise. Mark a deadline within 7 days with 🔥 and one that has already passed with ⚠, on the same 7-day threshold `/rank` Step 3 uses so the two commands never disagree. A passed deadline on a `drafted` row is the failure this column exists to catch - documents written, never sent, and now unsendable - so name it in one line under the table rather than leaving the user to compare dates. This changes nothing about the follow-up offer: a drafted row is still never chased, because nobody is late replying to something that was never sent.
 
-4. Derive the archive folder name: `documents/applications/<company>_<role>/` by the **Subfolder naming** rule in `documents/README.md`. Check whether the folder and an `outcome.md` already exist - if so, you are updating, not creating.
+4. Derive the company folder and file names: `Companies/<company-slug>/` and `<role-slug>` by the **Company folder naming** rule in `documents/README.md` (reuse an existing folder that is clearly the same company). Check whether the folder and an `outcome-<role-slug>.md` already exist - if so, you are updating, not creating.
 
 ---
 
@@ -60,7 +60,7 @@ Canonical spellings for the tracker CSV `status` column (underscores, never spac
 
 > Distinct from the archive `Status:` enum in `documents/README.md`
 > (`in_progress` | `hired` | `offer_declined` | `rejected` | `no_response` | `interview_only`),
-> which describes the per-application `outcome.md` file, not this column. The two enums
+> which describes the per-application `outcome-<role-slug>.md` file, not this column. The two enums
 > are never written to the same field.
 
 ---
@@ -97,8 +97,8 @@ Enter this branch from the `followup` argument (Step 0) or from the offer under 
 
 **Drafting.** For each selected application:
 
-1. Read the archive folder: the `job_posting.md`, `cv_draft.tex`, and `cover_letter.tex` that Step 3 maintains are the source of **every claim** the note may make - this is Rule 3 (never fabricate) widened to "no new claims": a follow-up that introduces skills or experience the submitted materials don't contain is a fabrication vector.
-2. Apply the writing style rules from `03-writing-style.md` (no cliches, no em-dashes, warm but direct), and match the application's language - draw the register from the archived cover letter.
+1. Read the company folder: `posting-<role-slug>.md` and the submitted documents named in the tracker row's `cv_file`/`cover_letter_file` (Step 3) are the source of **every claim** the note may make - this is Rule 3 (never fabricate) widened to "no new claims": a follow-up that introduces skills or experience the submitted materials don't contain is a fabrication vector.
+2. Apply the writing style rules from `03-writing-style.md` (no cliches, no em-dashes, warm but direct), and match the application's language - draw the register from the submitted cover letter.
 3. Write roughly **60 to 120 words**: address the `contact_person` from the tracker if present (otherwise the team, in the application's language); one sentence restating interest in the specific role; one concrete value-reminder drawn from the submitted materials; one polite question about the timeline. No pressure, no "just checking in" filler.
 4. Shape it for the `channel` column: email (with a subject line reusing the application's headline), LinkedIn message (shorter, no subject), or portal message (plain text).
 5. Present the draft and iterate until the user is happy.
@@ -106,7 +106,7 @@ Enter this branch from the `followup` argument (Step 0) or from the offer under 
 **Logging.** Once the user confirms they will send it (or have sent it), log it in the same turn - an unlogged follow-up breaks the next run's quiet-days math:
 
 - Append `followed up YYYY-MM-DD` to the row's `notes` column (Step 4's rule applies: append a dated note, never restructure the CSV).
-- Save the final note as `followup_YYYY-MM-DD.md` in the application's archive folder. Safe by documented convention: `/setup` reads only the four named archive files and ignores extras (the same rule that covers `/interview`'s prep files), and `documents/applications/**` is gitignored personal data.
+- Save the final note as `followup-<role-slug>-YYYY-MM-DD.md` in `Companies/<company-slug>/`. Safe by documented convention: `/setup` reads only the posting, the submitted documents and the outcome file, and ignores extras (the same rule that covers `/interview`'s prep files), and `Companies/` is gitignored personal data.
 
 If the user decides not to send, log nothing.
 
@@ -141,7 +141,7 @@ Then ask:
 
 > **How would you like to resolve these applications?**
 >
-> - **`all`** — Mark all [K] applications as `no_response` and update archives
+> - **`all`** — Mark all [K] applications as `no_response` and update their outcome files
 > - **`select`** — Specify which numbers to resolve (e.g. "1, 3" or "1-4")
 > - **`skip`** — Cancel without making any changes
 
@@ -150,7 +150,7 @@ Wait for the user's explicit response before writing anything.
 **Execution.** For each application the user confirms:
 
 1. **Update Tracker:** update the row's `status` column to `no_response` (using the canonical spelling from **Tracker status vocabulary**). Append `stale resolved no_response (YYYY-MM-DD)` to `notes`. Follow Step 4's rule: never restructure the CSV, preserve all other columns intact.
-2. **Update Archive:** derive `documents/applications/<company>_<role>/` per the **Subfolder naming** rule. If the folder exists, update or write `outcome.md` with:
+2. **Update the company folder:** derive `Companies/<company-slug>/` and `<role-slug>` per the **Company folder naming** rule. If the folder exists, update or write `outcome-<role-slug>.md` with:
    - `**Status:** no_response`
    - `**Date resolved:** YYYY-MM-DD`
    - Append to `## Notes`: `- Stale resolution: marked no_response after [N] days quiet (YYYY-MM-DD)`
@@ -161,14 +161,14 @@ Wait for the user's explicit response before writing anything.
 
 ## Step 3: Archive the Application Materials
 
-Create or update `documents/applications/<company>_<role>/`. All content here is personal data - the folder is already gitignored (`documents/applications/**`), so nothing needs redacting.
+Create or update `Companies/<company-slug>/`. All content here is personal data - the folder is already gitignored (`Companies/`), so nothing needs redacting. Documents are not copied anywhere: the company folder is where `/apply` and `/tailor-resume` already render them, so recording them in place is the archive.
 
-1. **`cv_draft.tex` and `cover_letter.tex`** - copy (never move) the submitted files. Locate them via the tracker row's `cv_file`/`cover_letter_file` columns; if those are empty, look for `cv/main_<company>_<role>.*` and `cover_letters/cover_<company>_<role>.*`, deriving `<company>_<role>` by the **Subfolder naming** rule in `documents/README.md`. **Never widen those globs to the company alone** - two roles at one company both match it, and the first hit wins silently. If a file already exists in the archive, leave it - the archived version is what was actually submitted. If nothing matches (application made outside `/apply`), skip with a note rather than widening the search: a sibling role's CV recorded as what you submitted is worse than no file at all.
-2. **`job_posting.md`** - if it already exists, leave it. Otherwise try WebFetch on the tracker row's `source` URL, retrying a 403 with browser headers per `.claude/skills/job-application-assistant/09-web-research.md`, run the result through `python3 tools/posting_guard.py` (`--html` on a saved page, `--text` otherwise) and save the **cleaned** text plus a `## posting_guard` section with the verdict and finding counts only, exactly as `/apply` Step 6b does. If the URL is dead (postings expire fast - this is exactly why the archive matters), ask the user to paste the posting, or write a stub noting the posting is unavailable. **Never reconstruct a posting from memory.**
-3. **`outcome.md`** - write or update it in exactly the format documented in `documents/README.md`, so `/setup` Path A parses it without special cases:
+1. **The submitted documents** - confirm the files named in the tracker row's `cv_file`/`cover_letter_file` exist. If those columns are empty, look in `Companies/<company-slug>/` for a resume PDF and cover letter whose names carry this role (`<First>_<Last>_Resume_<Company>_<Role>.pdf`, `cover-letter-<role-slug>.md` and its PDF), and for legacy stock output `cv/main_<company>_<role>.*` / `cover_letters/cover_<company>_<role>.*` (slugs and `<company>_<role>` derived by the **Company folder naming** rule in `documents/README.md`); ask the user to confirm which file was actually submitted before writing its path into the tracker. **Never pick a file by company alone** - two roles at one company both match, and the first hit wins silently. A legacy file outside `Companies/` is copied (never moved) into `Companies/<company-slug>/`. Once the status leaves `drafted`, these files are the submitted versions: never overwrite them. If nothing matches (application made outside the workflow), skip with a note: a sibling role's CV recorded as what you submitted is worse than no file at all.
+2. **`posting-<role-slug>.md`** - if it already exists, leave it. Otherwise try WebFetch on the tracker row's `source` URL, retrying a 403 with browser headers per `.claude/skills/job-application-assistant/09-web-research.md`, run the result through `python3 tools/posting_guard.py` (`--html` on a saved page, `--text` otherwise) and save the **cleaned** text plus a `## posting_guard` section with the verdict and finding counts only, exactly as `/apply` Step 6b does. If the URL is dead (postings expire fast - this is exactly why the archive matters), ask the user to paste the posting, or write a stub noting the posting is unavailable. **Never reconstruct a posting from memory.**
+3. **`outcome-<role-slug>.md`** - write or update it in exactly the format documented in `documents/README.md`, so `/setup` Path A parses it without special cases:
 
 ```markdown
-# Outcome: <Company> — <Role>
+# Outcome: <Company>, <Role>
 
 **Status:** in_progress | hired | offer_declined | rejected | no_response | interview_only
 
@@ -188,7 +188,7 @@ appended per update with a date, never overwritten>
 
 Update rules: tick stage checkboxes as they are reached (add the date in parentheses), append dated entries to Notes, and only change `Status` from `in_progress` to a final value on resolution. Re-running `/outcome` on the same application is idempotent - it appends new information, never duplicates or rewrites history.
 
-**Thank-you note trigger:** when this step ticks a newly completed interview stage, offer in the same turn: "Want a short thank-you note for the interviewer? A prompt one is standard practice." If accepted, draft it under Step 2b's drafting and logging rules (same voice, same no-new-claims boundary, same `followup_YYYY-MM-DD.md` archive convention). Recording the stage is the trigger - no scanning for recent stages is ever needed.
+**Thank-you note trigger:** when this step ticks a newly completed interview stage, offer in the same turn: "Want a short thank-you note for the interviewer? A prompt one is standard practice." If accepted, draft it under Step 2b's drafting and logging rules (same voice, same no-new-claims boundary, same `followup-<role-slug>-YYYY-MM-DD.md` convention). Recording the stage is the trigger - no scanning for recent stages is ever needed.
 
 ---
 
@@ -202,7 +202,7 @@ Update the matched row's `status` column using the canonical spellings from **Tr
 
 ## Step 5: Calibration Handoff
 
-Count the `outcome.md` files under `documents/applications/` with a **final** status (not `in_progress`).
+Count the `outcome-*.md` files under `Companies/*/` (plus any legacy `outcome.md`) with a **final** status (not `in_progress`).
 
 - If 3 or more are resolved (or 2+ share a pattern - same role type rejected twice, same sector going silent), suggest:
   > "You now have <N> resolved applications on record. Run `/setup` (Path A) to fold them into your evaluation framework - it calibrates fit scoring from what actually got interviews, and mines your interview feedback for STAR examples."
@@ -216,15 +216,15 @@ Summarize what was recorded:
 
 > **Outcome recorded for <Role> at <Company>.**
 >
-> - `documents/applications/<company>_<role>/outcome.md` - status: <status>, <what changed>
-> - Archived: <which of cv_draft.tex / cover_letter.tex / job_posting.md were copied or fetched, and which were skipped and why>
+> - `Companies/<company-slug>/outcome-<role-slug>.md` - status: <status>, <what changed>
+> - Recorded: <which submitted documents were confirmed, whether posting-<role-slug>.md was fetched, and what was skipped and why>
 > - Tracker: status → <new status>
 >
 > [Calibration suggestion from Step 5, if triggered]
 
 If the update recorded an upcoming or newly scheduled interview stage, also suggest:
 
-> "Interview coming up? `/interview <company>` builds a prep pack for that stage from this application's archive - the posting, the documents you submitted, and any feedback recorded from earlier rounds."
+> "Interview coming up? `/interview <company>` builds a prep pack for that stage from this application's company folder - the posting, the documents you submitted, and any feedback recorded from earlier rounds."
 
 If the recorded status is `hired`, congratulate the user warmly first - this is the moment the whole framework exists for. Then add this single line (once; never on re-runs for the same application, and never for any other status):
 
@@ -234,10 +234,10 @@ If the recorded status is `hired`, congratulate the user warmly first - this is 
 
 ## Important Rules
 
-1. **Write data, don't interpret it.** The archive and tracker are the outputs; calibration belongs to `/setup`. This command never edits profile or framework files.
-2. **The archived version is the submitted version.** Existing files in the application folder are never overwritten by fresher drafts.
+1. **Write data, don't interpret it.** The company folder and tracker are the outputs; calibration belongs to `/setup`. This command never edits profile or framework files.
+2. **The archived version is the submitted version.** Existing submitted files in the company folder are never overwritten by fresher drafts.
 3. **Never fabricate.** A dead posting URL gets a user-pasted copy or an explicit "unavailable" stub, not a reconstruction. Feedback is recorded as the user reports it.
-4. **Stay schema-compatible.** `outcome.md` follows the format in `documents/README.md` exactly (`in_progress` is the one addition, for open applications); the tracker keeps its columns.
+4. **Stay schema-compatible.** `outcome-<role-slug>.md` follows the format in `documents/README.md` exactly (`in_progress` is the one addition, for open applications); the tracker keeps its columns.
 5. **Idempotent updates.** Re-running on the same application appends new stages and notes; it never duplicates folders, rows, or history.
 6. **Follow-ups: draft only, never send.** The follow-up branch produces text for the user to send themselves. It never emails, messages, or submits anything, and it must not be wired to tools that do.
 7. **Follow-ups: no new claims.** Every substantive statement in a follow-up or thank-you note comes from the archived submitted materials. Rule 3 applies with no exceptions.

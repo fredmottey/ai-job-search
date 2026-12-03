@@ -119,6 +119,8 @@ documents/applications/
 documents/README.md — NOT deleted (instructions file)
 ```
 
+Then add, outside the code block: "Your resumes (`Resumes/`, which also holds the renderer) and per-company files (`Companies/`: postings, research, case studies, submitted documents, outcomes) replaced `documents/cv/`, `documents/postings/` and `documents/applications/` in this workspace. This reset does **not** delete them; remove them by hand if you want them gone." Never delete `Resumes/` or `Companies/` from this command.
+
 If all document subfolders are already empty, state "All document subfolders are already empty — nothing to delete." and skip the confirmation step for this scope.
 
 ---
@@ -157,6 +159,8 @@ Every skill file under `.claude/skills/job-application-assistant/` opens with a 
 
 | Language | Level | Notes |
 |----------|-------|-------|
+
+## Target Roles and Review Lenses
 
 ## Education
 

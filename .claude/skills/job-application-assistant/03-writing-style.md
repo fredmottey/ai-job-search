@@ -108,3 +108,17 @@ The cover letter is **not a CV repetition**. It should be forward-looking:
 - Default to the language of the job posting
 - Cover letters in the posting's language should feel natural, not translated
 - Slightly warmer, more personal tone may be acceptable in some languages
+
+## House punctuation (shipped default, change freely)
+- No em dashes (U+2014) in resumes, letters, case studies or messages: use commas, colons, semicolons, or "to" for ranges. The resume renderer (`Resumes/scripts/render.py`) warns when it finds one. Delete this rule if you like em dashes, and say so here so the skills stop enforcing it.
+
+## Outreach message voice (optional)
+<!-- Filled from messages you've actually sent (LinkedIn notes, emails to recruiters or hiring
+managers). The content-creation skill reads this before drafting outreach. Draft only: you send. -->
+- **Subject line:** [e.g. light and specific to the company]
+- **Opening:** [how you usually start]
+- **The specific thing:** [e.g. name one thing the company published and why it caught your attention]
+- **Honest gap:** [e.g. name a real gap, then pivot to what you do bring]
+- **Close for a recruiter:** [your usual ask]
+- **Close for a hiring manager:** [your usual ask]
+- **Length:** [e.g. 200 to 250 words, plus a 300-character connection-note version]

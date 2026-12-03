@@ -33,6 +33,17 @@ HOST_LITERAL = re.compile(r"https?://([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 NON_PORTAL_HOSTS = {"schema.org", "www.w3.org", "example.com", "localhost"}
 
 
+KNOWN_ATS_APEXES = {
+    "greenhouse.io",
+    "lever.co",
+    "myworkdayjobs.com",
+    "workday.com",
+    "ashbyhq.com",
+    "smartrecruiters.com",
+    "workable.com",
+}
+
+
 def installed_portal_skills() -> list[Path]:
     """Every `*-search` skill with a CLI source tree, enabled or not.
 
@@ -67,6 +78,11 @@ def portal_hosts(skill_dir: Path) -> set[str]:
             host = host.lower()
             if host in NON_PORTAL_HOSTS:
                 continue
+            # A portal that reads boards hosted on an ATS (vc-boards-search
+            # fetches jobs.ashbyhq.com) does not own that host: Rule 2 already
+            # classifies it as official_ats, the stronger signal.
+            if any(host == apex or host.endswith(f".{apex}") for apex in KNOWN_ATS_APEXES):
+                continue
             hosts.add(host[4:] if host.startswith("www.") else host)
     return hosts
 
@@ -77,15 +93,6 @@ def discover_installed_portal_hosts() -> set[str]:
 
 INSTALLED_PORTAL_HOSTS = discover_installed_portal_hosts()
 
-KNOWN_ATS_APEXES = {
-    "greenhouse.io",
-    "lever.co",
-    "myworkdayjobs.com",
-    "workday.com",
-    "ashbyhq.com",
-    "smartrecruiters.com",
-    "workable.com",
-}
 
 
 
@@ -171,7 +178,7 @@ class ApplyPostingGateWiringTests(unittest.TestCase):
         self.assertNotIn("general-purpose", self.step3)
         self.assertIn("### Company research (for the cache)", self.step3,
                       "the reviewer returns the cache as text - it has no Write tool")
-        self.assertIn("company_research/", self.step4, "the orchestrator writes the cache after the reviewer returns")
+        self.assertIn("research-cache.json", self.step4, "the orchestrator writes the cache after the reviewer returns")
 
 
 class ApplyHostVerificationSpecTests(unittest.TestCase):

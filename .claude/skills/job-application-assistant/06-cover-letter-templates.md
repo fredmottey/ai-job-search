@@ -4,6 +4,21 @@ framework_version: 1.0.2
 
 # Cover Letter Templates and Tailoring Guide
 
+<!-- BEGIN ACTIVE-TEMPLATE (managed by /add-template - do not edit by hand) -->
+> **Active template override: `markdown-letter`**
+>
+> A custom template is active. Where this block conflicts with the stock guidance below, this block wins. Structural advice below (tailoring, page-budget, cutting rules) still applies.
+>
+> - **Template skeleton:** `templates/cover_letters/markdown-letter/template-skeleton.md` (use this as the structural reference instead of the stock template; `examples/sample-candidate/Companies/example-co/cover-letter-platform-engineer.md` is a worked example)
+> - **Manifest:** `templates/cover_letters/markdown-letter/TEMPLATE.md` (read this for style rules and known pitfalls before drafting)
+> - **Source extension:** `.md` (not `.tex`)
+> - **Compile command:** `python3 Resumes/scripts/render.py Companies/<company-slug>/<file>.md` (not the command named in the stock guidance below; `/apply`'s compile step must use this instead). Run it from the repo root. It writes only the PDF
+> - **Fonts:** Inter (bundled in `Resumes/style/fonts/`, embedded at render time)
+> - **Page limit:** exactly 1 page(s)
+> - **Output file:** source `Companies/<company-slug>/cover-letter-<role-slug>.md`; PDF `Companies/<company-slug>/<First>_<Last>_<Company>_<Role>_Cover_Letter.pdf`, set by the source's `output:` front matter (relative to `Resumes/`). The stock `cover.cls` bullet-font rules below do not apply
+<!-- END ACTIVE-TEMPLATE -->
+
+
 ## Template: Custom cover.cls (XeLaTeX)
 
 Cover letters use a custom LaTeX document class (`cover.cls`) with Lato/Raleway fonts.

@@ -14,9 +14,10 @@ green, breaks the seen_jobs.json dedupe (url_or_company_title_key), and leaves
 emitted only the raw API schema and jobdanmark-search emitted companyName with
 no company/location/date keys until both were normalized.
 
-{helpers.ts, commands/search.ts} are the two files where every registered
-CLI's search output currently lives (HTML-parsing portals normalize in
-helpers.ts, API portals in commands/search.ts). detail.ts is deliberately
+commands/search.ts and the modules beside it in src/ are where every
+registered CLI's search output lives (HTML-parsing portals normalize in
+helpers.ts, API portals in commands/search.ts, multi-board portals in a
+per-board module such as boards.ts). detail.ts is deliberately
 excluded: the contract is about the search output /scrape consumes.
 """
 
@@ -45,8 +46,12 @@ def derive_contract_fields() -> frozenset[str]:
 
 
 def search_output_source(search_ts: Path) -> str:
-    helpers_ts = search_ts.parent.parent / "helpers.ts"
-    files = [search_ts, helpers_ts] if helpers_ts.exists() else [search_ts]
+    # commands/search.ts plus every module beside it in src/ (helpers.ts, and
+    # for multi-board CLIs such as vc-boards-search the boards.ts that holds
+    # one normalizer per board). cli.ts only wires commands, so it never
+    # matches a contract field by accident.
+    src = search_ts.parent.parent
+    files = [search_ts] + sorted(src.glob("*.ts"))
     return "\n".join(f.read_text(encoding="utf-8") for f in files)
 
 

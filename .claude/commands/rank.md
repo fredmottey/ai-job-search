@@ -79,7 +79,8 @@ Each agent returns a JSON array, one object per job:
   "strengths": ["1-3 bullets, grounded in the posting text"],
   "gaps": ["1-3 bullets, honest"],
   "language": "<posting language>",
-  "guard": "clean" | "<posting_guard verdict line, verbatim>"
+  "guard": "clean" | "<posting_guard verdict line, verbatim>",
+  "fetch_method": "cli" | "webfetch" | "fetch_page" | "careers_search"
 }
 ```
 
@@ -133,6 +134,8 @@ Concatenate the Step 2 agents' JSON arrays into one temporary file - a scratch o
 ```bash
 python3 tools/rank_state.py apply --results "<path to that temporary file>"
 ```
+
+`apply` stores the agent's optional `"fetch_method"` on a scored entry (dropped on a rescore that returns none), and also appends one `rank.job` telemetry event per result (outcome, score, previous score, fetch error class, fetch method) and a `rank.run` summary to the local `telemetry/events.jsonl`; `fetch_method` is the escalation step that finally returned the posting, and is optional. This feeds `tools/search_stats.py` (error rates and score drift) and never fails the command.
 
 What it writes per entry - all additive to the scraper's schema:
 
@@ -198,8 +201,19 @@ Rules for the presentation:
 - A job whose `guard` is anything other than `clean` gets a ⚠ marker next to its Title in whichever table it lands, and the verdict line quoted in its "Why these ranked highest" writeup (or next to its row below threshold). It is a signal for the user to read the posting with care before `/apply`, never a veto.
 - Every claim traces to fetched posting text or the profile - no invented details.
 - Say explicitly that these are **triage scores from the posting text only**, and that `/apply` will re-evaluate with company research before anything is drafted.
+- Run Step 6 (Notion sync, when set up) before the closing question.
 - Then ask: "Want to apply to any of these? Give me the number(s) and I'll start with the full `/apply` workflow."
 - If the user picks one, run the `/apply` workflow on that job's URL, passing the triage verdict as prior context but **re-running the full Step 1 evaluation** - triage never substitutes for it.
+
+---
+
+## Step 6: Sync to Notion
+
+Once Notion sync is set up (`job_scraper/notion_sync.json` exists, written by the first `/notion-sync`), every `/rank` run ends with a `/notion-sync`, so the Notion board never falls behind the ranked state. If that file doesn't exist, skip this step silently: Notion is optional. Otherwise run the whole `/notion-sync` workflow in `.claude/commands/notion-sync.md` with its default threshold (score 60 and above, plus every tracker row). Do not narrow it to this run's jobs. Its Step 4 upsert is idempotent on `Key`, so a full pass costs little when nothing changed, and it also catches ranked jobs that earlier runs never synced.
+
+- This runs on every path, including the sweep-only path in Step 1: an expiry the sweep wrote still has to reach the board as `Expired`.
+- `/notion-sync` decides on its own whether there is anything to do. If Notion isn't connected or authenticated, its Step 1 exits with one line. Repeat that line in the `/rank` report and finish normally; a sync failure never undoes or hides the ranking.
+- Put `/notion-sync`'s Step 6 report (created, updated, re-keyed, failed) right after the shortlist.
 
 ---
 

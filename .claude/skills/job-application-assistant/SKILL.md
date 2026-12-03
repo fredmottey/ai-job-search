@@ -14,6 +14,13 @@ framework_version: 1.3.7
 
 ---
 
+## Output Preferences
+- Resumes and cover letters: render to PDF only. Never produce HTML versions unless explicitly asked.
+- When the user asks for content to be written, saved, or proofread, apply the changes directly to the file. Don't return them inline as suggestions.
+- Resumes and cover letters must fit on one page. Verify the page count after rendering (`render.py` prints OK or "TOO LONG"; then read the PDF). Fix overflow by tightening wording, never by shrinking type.
+
+---
+
 ## Workflow
 
 When the user provides a job posting (URL or text), follow this workflow:
@@ -30,16 +37,16 @@ When the user provides a job posting (URL or text), follow this workflow:
 - Ask the user if they want to proceed with an application
 
 ### Step 2: Tailor CV
-- Before writing either document, derive `<company>_<role>` once by the **Subfolder naming** rule in `documents/README.md`; reuse that exact value for the CV, cover letter, and Step 3b archive path. If the rule says to stop because the derived name is empty, stop before creating any file.
-- Read the most relevant existing CV variant from `cv/` as a starting point
+- Before writing either document, derive `<company-slug>` and `<role-slug>` once by the **Company folder naming** rule in `documents/README.md`; reuse those exact values for the CV, cover letter, and Step 3b posting path. If `Companies/<company-slug>/` already holds `research.md` or `case-study.md`, read them first. If the rule says to stop because the derived name is empty, stop before creating any file.
+- Read the most relevant existing resume in `Resumes/versions/` as a starting point (facts only from `Resumes/master.md`)
 - Follow the guidelines in `05-cv-templates.md`
-- Create `cv/main_<company>_<role>.tex` with tailored content
+- Create the CV at the active template's output path (`Resumes/versions/<company-slug>-<role-slug>.md`, rendering to `Companies/<company-slug>/`; stock: `cv/main_<company>_<role>.tex`); the `/tailor-resume` skill does exactly this
 - Adjust: profile statement, skills section, experience bullet emphasis, section order
 
 ### Step 3: Write Cover Letter
 - Follow the writing style rules in `03-writing-style.md` (critical: no em-dashes, no cliches)
 - Follow the template structure in `06-cover-letter-templates.md`
-- Create `cover_letters/cover_<company>_<role>.tex`
+- Create the cover letter at the active template's output path (`Companies/<company-slug>/cover-letter-<role-slug>.md`; stock: `cover_letters/cover_<company>_<role>.tex`)
 - Ensure the letter connects specific experience to the role requirements
 
 ### Step 3b: Record the Application

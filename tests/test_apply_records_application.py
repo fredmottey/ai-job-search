@@ -60,7 +60,7 @@ class ApplyRecordsApplication(unittest.TestCase):
     def test_step_writes_a_drafted_row_with_both_document_paths(self):
         for fragment in (
             "| `status` | `drafted` |",
-            '| `cv_file`, `cover_letter_file` | the two paths listed under "Files Created"',
+            '| `cv_file`, `cover_letter_file` | `<CV_PDF>` and `<COVER_PDF>`, the rendered files listed under "Files Created"',
         ):
             self.assertIn(
                 fragment,
@@ -260,7 +260,7 @@ class ApplyArchivesThePosting(unittest.TestCase):
          "by Step 6b the model may hold only a summary, so the archive gets a "
          "paraphrase - what /outcome Step 3.2 forbids"),
         (APPLY, "### Step 6b: Record the Application",
-         "`documents/applications/<company>_<role>/job_posting.md`",
+         "`Companies/<company-slug>/posting-<role-slug>.md`",
          "the one moment /apply provably holds the posting is spent again, and "
          "a pasted posting has no recovery path at all"),
         (APPLY, "### Step 6b: Record the Application",
@@ -272,7 +272,7 @@ class ApplyArchivesThePosting(unittest.TestCase):
          "the derivation is no longer pinned to /outcome's, so a later edit to "
          "either can silently orphan the archive"),
         (OUTCOME, "## Step 1: Load State and Identify the Application",
-         "4. Derive the archive folder name",
+         "4. Derive the company folder and file names",
          "apply.md item 7 defers its folder derivation to /outcome Step 1.4 by "
          "number; renumbering Step 1 leaves that citation dangling"),
         (APPLY, "### Step 6b: Record the Application",
@@ -407,18 +407,18 @@ class FallbackGlobFindsOneRolesDocuments(unittest.TestCase):
 
     CASES = [
         (OUTCOME, "## Step 3: Archive the Application Materials",
-         "by the **Subfolder naming** rule in `documents/README.md`",
+         "by the **Company folder naming** rule in `documents/README.md`",
          "the archive locator must derive the stem by the one documented rule, "
          "not invent a second derivation that drifts from it"),
         (OUTCOME, "## Step 3: Archive the Application Materials",
-         "Never widen those globs to the company alone",
+         "**Never pick a file by company alone**",
          "without the prohibition the next edit relaxes the glob when it finds "
          "no match, which is exactly the wrong-file-recorded-as-submitted case"),
         (INTERVIEW, "## Step 1: Load the Application Context",
-         "by the **Subfolder naming** rule in `documents/README.md`",
+         "by the **Company folder naming** rule in `documents/README.md`",
          "interview's fallback must resolve the same stem /apply wrote"),
         (INTERVIEW, "## Step 1: Load the Application Context",
-         "Never widen those globs to the company alone",
+         "**Never pick documents by company alone**",
          "prep built from the sibling role's CV is a live-conversation failure"),
     ]
 
@@ -491,16 +491,16 @@ class ArchiveNameIsOnePathComponent(unittest.TestCase):
     """
 
     CASES = [
-        (DOCS_README, "## applications/",
-         "not a letter, digit or underscore is dropped",
+        (DOCS_README, "## Companies/ (the per-company and per-application home)",
+         "every run of characters that is not a letter or digit becomes a single hyphen",
          "the character rule is stated nowhere else; without it the naming "
          "convention leaves `/` untouched and the archive nests"),
-        (DOCS_README, "## applications/",
-         "single path component",
+        (DOCS_README, "## Companies/ (the per-company and per-application home)",
+         "single path\ncomponent",
          "the sentence that says why the rule exists; without it the next "
          "edit simplifies the rule back to spaces-only"),
         (OUTCOME, "## Step 1: Load State and Identify the Application",
-         "by the **Subfolder naming** rule in `documents/README.md`",
+         "by the **Company folder naming** rule in `documents/README.md`",
          "Step 1.4 is the derivation every other writer cites; paraphrasing "
          "the rule here is how the two copies drifted apart originally"),
         (APPLY, "### Requirement coverage (both documents)",
@@ -509,24 +509,24 @@ class ArchiveNameIsOnePathComponent(unittest.TestCase):
          "`/` there sends the draft to a path lualatex never writes a PDF "
          "back to, and the Step 4 compile check fails on a phantom path"),
         (SKILL, "### Step 2: Tailor CV",
-         "by the **Subfolder naming** rule in `documents/README.md`",
+         "by the **Company folder naming** rule in `documents/README.md`",
          "the /scrape path writes its documents before Step 3b consults /apply, "
          "so /apply's filename rule cannot protect it"),
         (GMAIL_SYNC, "## Step 2: Load State",
-         "by the **Subfolder naming** rule in `documents/README.md`",
+         "by the **Company folder naming** rule in `documents/README.md`",
          "gmail-sync both locates and creates archives; its old spaces-only "
          "paraphrase would split state across two folders"),
         (INTERVIEW, "## Step 1: Load the Application Context",
-         "by the **Subfolder naming** rule in `documents/README.md`",
+         "by the **Company folder naming** rule in `documents/README.md`",
          "interview must read the same archive /apply and /outcome wrote"),
         (INTERVIEW, "### 6. Logistics",
-         "archive folder derived in Step 1",
+         "company folder derived in Step 1",
          "interview must reuse its canonical read path when writing the prep pack"),
         (NOTION_SYNC, "## Step 5: Write the Detail Page",
-         "by the **Subfolder naming** rule in `documents/README.md`",
+         "by the **Company folder naming** rule in `documents/README.md`",
          "notion-sync otherwise reports that the sanitized local archive is absent"),
-        (DOCS_README, "## applications/",
-         "If the derived name is empty",
+        (DOCS_README, "## Companies/ (the per-company and per-application home)",
+         "If either derived slug is empty",
          "dropping untrusted punctuation can produce no component at all, which "
          "would write files directly under documents/applications"),
     ]

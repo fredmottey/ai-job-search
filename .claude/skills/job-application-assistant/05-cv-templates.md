@@ -4,6 +4,22 @@ framework_version: 1.4.8
 
 # CV Templates and Tailoring Guide
 
+<!-- BEGIN ACTIVE-TEMPLATE (managed by /add-template - do not edit by hand) -->
+> **Active template override: `markdown-resume`**
+>
+> A custom template is active. Where this block conflicts with the stock guidance below, this block wins. Structural advice below (tailoring, page-budget, cutting rules) still applies.
+>
+> - **Template skeleton:** `templates/cv/markdown-resume/template-skeleton.md` (use this as the structural reference instead of the stock template; the closest file in `Resumes/versions/` is a better one when it exists)
+> - **Manifest:** `templates/cv/markdown-resume/TEMPLATE.md` (read this for style rules and known pitfalls before drafting)
+> - **Source extension:** `.md` (not `.tex`)
+> - **Compile command:** `python3 Resumes/scripts/render.py Resumes/versions/<file>.md` (not the command named in the stock guidance below; `/apply`'s compile step must use this instead). Run it from the repo root. It writes only the PDF, so `/apply`'s Step 5e has nothing to delete
+> - **Fonts:** Inter (bundled in `Resumes/style/fonts/`, embedded at render time)
+> - **Page limit:** exactly 1 page(s)
+> - **Output file:** source `Resumes/versions/<company-slug>-<role-slug>.md`; PDF `Companies/<company-slug>/<First>_<Last>_Resume_<Company>_<Role>.pdf`, set by the source's `output:` front matter (relative to `Resumes/`). Slugs per the **Company folder naming** rule in `documents/README.md`
+> - **Facts:** `Resumes/master.md` is the master CV for grounding (it replaces `cv/main_example.tex`); respect its "Do not claim" list
+<!-- END ACTIVE-TEMPLATE -->
+
+
 <!-- SETUP: Profile statements and section ordering are personalized by running /setup -->
 
 ## Template: LaTeX moderncv (Banking Style)
@@ -25,7 +41,7 @@ Expected output: `Output written on main_<company>_<role>.pdf (2 pages, ...)`. A
 ## Document Structure
 
 ```latex
-\documentclass[11pt,a4paper,sans]{moderncv}
+\documentclass[11pt,letterpaper,sans]{moderncv}
 \moderncvstyle{banking}
 \moderncvcolor{blue}
 

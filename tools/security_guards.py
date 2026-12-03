@@ -75,7 +75,11 @@ ALLOWED_PERMISSIONS = {
     "Bash(bun run .agents/skills/jobindex-search/cli/src/cli.ts:*)",
     "Bash(bun run .agents/skills/jobnet-search/cli/src/cli.ts:*)",
     "Bash(bun run .agents/skills/linkedin-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/hn-hiring-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/a16z-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/vc-boards-search/cli/src/cli.ts:*)",
     "Bash(bun run .agents/skills/freehire-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/exa-search/cli/src/cli.ts:*)",
     "Bash(python salary_lookup.py:*)",
     "Bash(python3 salary_lookup.py:*)",
     "Bash(python tools/rank_state.py:*)",
@@ -210,6 +214,18 @@ REQUIRED_IGNORE_RULES = [
     # from commands, not a skill, so a plain rooted rule is correct here -
     # unlike the **/-prefixed job_scraper/upskill rules above.
     "company_research/*.json",
+    # Per-company home (postings, research, research-cache.json, case studies,
+    # submitted resumes and cover letters, outcomes, interview prep), the
+    # Markdown resume sources, and the posting-PDF inbox. All personal; they
+    # replace documents/applications, documents/postings, documents/cv and
+    # company_research in this workspace (the older rules above stay as guards).
+    # `dir/*` rather than `dir/` so the shipped templates below can be
+    # re-included; every other path under these folders stays ignored.
+    "Companies/*",
+    "Resumes/*",
+    "Interesting Job Postings/",
+    # Interview drill workspace: spaced-repetition state, notes, learning records.
+    "Drills/*",
     # Machine-local Claude Code user configuration and ad-hoc permissions approvals.
     ".claude/settings.local.json",
 ]
@@ -226,6 +242,19 @@ ALLOWED_IGNORE_NEGATIONS = {
     "!cv/main_example.tex",
     "!cover_letters/cover_example.tex",
     "!documents/**/.gitkeep",
+    # Shared tooling and templates inside the personal-data folders. Each names a
+    # tracked file or folder that holds no personal data; the user's own master.md,
+    # versions/, company folders and drill state stay ignored.
+    "!Resumes/CLAUDE.md",
+    "!Resumes/scripts/",
+    "!Resumes/style/",
+    "!Resumes/*.example.md",
+    "!Companies/_template/",
+    "!Companies/_sources.example.md",
+    "!Drills/banks/",
+    "!Drills/coding/",
+    "!Drills/RESOURCES.md",
+    "!Drills/*.example.md",
 }
 
 # Hook commands the template legitimately ships, as "<Event>:<command>" strings.

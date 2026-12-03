@@ -102,3 +102,7 @@ When a posting arrives from an aggregator, search the employer's careers site fo
 - Prefer specific verified facts (legal entity name, office cities, anniversary year, client segments, cross-jurisdiction arrangements) over generic praise. They are what make a letter read as researched.
 
 Record what was verified and from where when presenting the final application, so the user can defend any claim in an interview.
+
+### Finding candidate sources with Exa
+
+When the `exa-search` skill is installed and `EXA_API_TOKEN` is set, its `company` command (see `04-job-evaluation.md`, Company Research Cache) returns one batch of leads: company profile, recent news, engineering-blog posts and employee-review pages, each with its URL. It speeds up *finding* sources and changes nothing about *verifying* them. Exa's highlights are search-result snippets under the rule above: fetch the page (the escalation order in this file applies) before a fact from it is used. The same output also gives evidence for the Notion Job Tracker's **Company Health** (`news`, `profile` funding/headcount) and **WLB** (`culture`) columns. Cite the URLs behind a rating rather than rating from snippets alone.
