@@ -72,9 +72,15 @@ For each **enabled** portal skill:
 4. Cap results to ~20 per call using the portal's limit flag.
 5. Use `--format json` for machine-readable output.
 
-Run all portal CLI calls in parallel where possible using the Agent tool. Collect all `results` arrays into a single pool for Step 2, keeping each result tagged with its source portal skill (for Step 2 `detail` lookups).
+**Run the searches through the search runner, not by hand.** Write the translated calls as a plan - a JSON array in a temporary file outside the repo, one entry per query: `{"portal": "<skill name>", "label": "<short human label, e.g. Senior SDET | US remote>", "args": [<the portal's search flags, without --format>]}` - then run:
 
-If a CLI tool exits with a non-zero code, log the error message and continue — do not abort the whole search.
+```bash
+python3 tools/search_runner.py --plan "<plan.json>" --out "<pool.json>" --candidates "<candidates.json>"
+```
+
+The runner builds each documented `bun run .agents/skills/<portal>/cli/src/cli.ts search ... --format json` call itself, runs them in parallel, skips `enabled: false` portals, and logs one `search.query` telemetry event per query (exit code, duration, result count, degraded-field and rate-limit flags) plus a `scrape.run` summary to `telemetry/events.jsonl`. It tags every hit with `portal`, `source: "cli"`, its `query` label and the `run_id`, then deduplicates the pool exactly as `scrape_state.py candidates` does and writes that result to `--candidates` - so **Step 2's `candidates` call is already done** for CLI hits; use `<candidates.json>` as its output. Its stdout reports each query's status; a failed query (`cli_exit`, `timeout`, `rate_limited`, `bad_output`, `degraded_fields`) is logged and the run continues - do not abort the whole search. Keep the label stable across runs (same wording for the same query) so per-query stats accumulate. Telemetry is local only; set `CJ_TELEMETRY=0` to turn it off.
+
+If the runner itself cannot run (bun missing), fall back to 1c.
 
 #### 1c. WebSearch fallback
 
@@ -94,6 +100,8 @@ Before detail fetches, combine the promising search hits into a JSON array in a 
 ```bash
 python3 tools/scrape_state.py candidates --results "<temporary search results.json>"
 ```
+
+CLI hits arrive already deduplicated from the search runner (Step 1b); run `candidates` only for WebSearch-fallback hits, tagging them `source: "websearch"` and a `query` label too.
 
 Only fetch details for the returned `selected` hits. The helper checks prior URLs (including legacy-key entries), company+title pairs, the application tracker, and duplicates within this run. This avoids repeat detail requests on every scrape. If `invalid` lists malformed hits, report them as portal data errors and continue with the valid hits; never invent a missing company or URL. Keep the returned hits for Step 4; never paste the history file into the agent context.
 
@@ -118,6 +126,15 @@ proof the posting is open; deadlines and dead URLs remain `/rank`'s job.
 fields manually. If it returns HTTP 403, retry with browser headers via `python3 tools/fetch_page.py` per
 `.claude/skills/job-application-assistant/09-web-research.md` before giving up — most
 bank and corporate sites reject WebFetch's user agent while serving browsers normally.
+
+**Log each detail fetch.** After the fetch for a selected hit settles (success, or the last escalation step failed), record one event - the method is the step that finally answered (`cli`, `webfetch`, `fetch_page`, `careers_search`) and `attempts` counts the steps tried:
+
+```bash
+python3 tools/telemetry.py emit --event fetch.detail --run-id "<run_id>" --status ok --duration-ms <ms> --field portal=<portal> --field method=<method> --field attempts=<n>
+python3 tools/telemetry.py emit --event fetch.detail --run-id "<run_id>" --status error --error-type <type> --field portal=<portal> --field method=<last method> --field attempts=<n>
+```
+
+`<type>` comes from `python3 tools/telemetry.py types` (e.g. `http_403`, `http_405_bot_wall`, `login_wall`, `listing_redirect`, `closed`); never invent one. Use the run id the search runner printed. Several fetches can be logged in one Bash call.
 
 **Store a URL that actually resolves to the posting.** A listing-page URL with a
 `#fragment` appended (`.../jobs/ciso/#ikerian`) is not a posting: it fetches fine and
@@ -179,7 +196,7 @@ It prints one line: the canonical key for that posting. The key must be a pure f
 }
 ```
 
-Pass each entry object (without the outer `seen` map or key) to the tool; include the search hit's `location` and any other fetched fields already used by the workflow. Then run:
+Pass each entry object (without the outer `seen` map or key) to the tool; include the search hit's `location` and any other fetched fields already used by the workflow. Keep the runner's `query`, `queries` and `run_id` fields on each entry - they are what lets `tools/search_stats.py` judge each query by what it eventually produced - and for a `skipped` entry add `skip_reason`: `location`, `clearance`, `contract`, `low_fit` or `other`. Then run:
 
 ```bash
 python3 tools/scrape_state.py store --results "<temporary fetched jobs.json>"
@@ -234,6 +251,8 @@ Scraper-based portal CLIs rot silently: when a portal changes its markup, the pa
 - **Yield history:** if the portal returned zero results across all of this run's queries, run `python3 tools/scrape_state.py history --portal <skill-name> --domain <portal-host>` (the host from that portal's documented base URL). It counts prior `job_scraper/seen_jobs.json` entries by `portal`, or by URL host for entries predating that field, without loading the history into context. A portal that produced jobs on earlier runs and produces nothing now is suspect - the same queries worked before.
 
 **Escalation (bounded, on suspicion only).** A suspect portal gets **one** sentinel probe: run its documented `search` with the example query from its own SKILL.md (that query provably worked when the skill was registered), the portal's limit flag capped at 3, `--format json`. If that returns nothing, retry **once** with a single common word. Only then is the verdict **broken**. A 429 or block page is **never** evidence of breakage - record the portal as **inconclusive (rate-limited)**, back off, and do not retry.
+
+Record every verdict, healthy ones included, so portal health has a history: `python3 tools/telemetry.py emit --event scrape.health --run-id "<run_id>" --status <ok|error> [--error-type <type>] --field portal=<portal> --field verdict=<healthy|degraded|broken|inconclusive>`.
 
 **Verdicts.** Healthy portals get silence - no table, no line. Anything else surfaces in the Step 5 summary as a health line.
 

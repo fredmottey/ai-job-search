@@ -1,6 +1,6 @@
 # /html-report - Generate Application Tracker Dashboard
 
-Generate a self-contained HTML dashboard from `job_search_tracker.csv` and the application archives under `documents/applications/`. The output is a single `.html` file — no server, no dependencies — that can be opened directly in a browser.
+Generate a self-contained HTML dashboard from `job_search_tracker.csv` and the per-application outcome files under `Companies/<company-slug>/`. The output is a single `.html` file — no server, no dependencies — that can be opened directly in a browser.
 
 ## Step 0: Parse Arguments
 
@@ -21,7 +21,7 @@ Read in parallel:
 
    Rows written before `deadline` existed have thirteen fields and no fourteenth value. Treat the missing field as empty - never drop the row, and never infer a deadline from its `date`.
 
-2. **`documents/applications/*/outcome.md`** — for each resolved application, read the outcome file to get the exact interview stages reached (the checkboxes) and any notes. Merge this into the matching tracker row by company+role fuzzy match (lowercase, ignore punctuation). If an archive exists for a row but there is no match, attach it as extra context anyway.
+2. **`Companies/*/outcome-*.md`** (plus any legacy `outcome.md`) — for each resolved application, read the outcome file to get the exact interview stages reached (the checkboxes) and any notes. Merge this into the matching tracker row by company+role fuzzy match (lowercase, ignore punctuation). If an archive exists for a row but there is no match, attach it as extra context anyway.
 
 Status normalisation — map tracker values to six canonical buckets before computing stats:
 - `drafted` → **Drafted** (documents written by `/apply`, not yet submitted)
@@ -49,7 +49,7 @@ From the normalised data compute:
 - **By sector:** count per unique sector value
 - **By channel:** portal vs online vs referral vs other
 - **By year/season:** group by the `date` field (which may be a year like `2025` or a full date)
-- **Funnel rates:** what % progressed past resume screen (reached Interview or beyond). Compute stage-reached from history, not current status: an application counts as having reached a stage when its current status implies it **or** its merged `outcome.md` stage checkboxes (Step 1.2) show the stage was reached - a `rejected` row whose outcome file ticks an interview stage reached Interview, and a `hired` row reached every stage before Hired. Current status alone structurally undercounts every earlier stage: a finished search would read as though nobody ever interviewed.
+- **Funnel rates:** what % progressed past resume screen (reached Interview or beyond). Compute stage-reached from history, not current status: an application counts as having reached a stage when its current status implies it **or** its merged outcome file stage checkboxes (Step 1.2) show the stage was reached - a `rejected` row whose outcome file ticks an interview stage reached Interview, and a `hired` row reached every stage before Hired. Current status alone structurally undercounts every earlier stage: a finished search would read as though nobody ever interviewed.
 - **Rejection rate:** true rejections (`rejected`, `no_response`) ÷ applications with a final outcome. `offer_declined` (the candidate turned the offer down - a success) and `withdrawn` (candidate-initiated) are not rejections and stay out of the numerator; Interview and Offer rows are still unresolved, so they stay out of the denominator along with Active. The Rejected/Closed status *bucket* still groups all closed rows for the doughnut - the rate just must not reuse the bucket blindly.
 
 ---
@@ -106,7 +106,7 @@ Write a single self-contained HTML file. All CSS is inline in a `<style>` block.
 1. **Status doughnut** — slices for each status bucket, colours from the palette above
 2. **By sector bar** (horizontal) — company count per sector, sorted descending
 3. **By channel bar** — online / referral / other
-4. **Application funnel** (horizontal bar) — Applied → Interview → Offer → Hired, each bar = count reaching that stage, derived per Step 2's funnel rule (current status **plus** the merged `outcome.md` stage checkboxes), so a candidate who interviewed and was later rejected still counts in the Interview bar
+4. **Application funnel** (horizontal bar) — Applied → Interview → Offer → Hired, each bar = count reaching that stage, derived per Step 2's funnel rule (current status **plus** the merged outcome file stage checkboxes), so a candidate who interviewed and was later rejected still counts in the Interview bar
 
 Build each chart as a hand-written `<svg>` element: compute bar lengths/doughnut arc angles from the stats in Step 2 and emit the `<rect>`/`<path>`/`<circle>` and `<text>` elements directly — no charting library, no `<canvas>`. Each `<svg>` has `role="img"` and an `aria-label` summarizing the chart (e.g. "Status breakdown: 3 Active, 2 Interview, 1 Offer"). Wrap each in a `<div class="chart-card">` with an `<h3>` title above. Remember to escape any label/value text drawn into `<text>` nodes per the escaping rule above.
 
@@ -115,6 +115,26 @@ Build each chart as a hand-written `<svg>` element: compute bar lengths/doughnut
 `Date` · `Deadline` · `Company` · `Role` · `Sector` · `Channel` · `Status` · `Notes` (truncated to 80 chars with `title` tooltip for full text) · `Source` (link or `—`)
 
 Columns with only empty values across all rows may be omitted.
+
+### Search Stats tab
+
+The page has two tabs, switched by plain inline JS: **Applications** (everything above) and **Search Stats**. Build Search Stats from one local command - never from `job_scraper/seen_jobs.json` or `telemetry/events.jsonl` read into the conversation:
+
+> **Windows:** run these tools as `python`, not `python3`. A python.org install ships no `python3`, so that name reaches the Microsoft Store alias, which either exits 49 with no output (#669) or starts a separate Store Python without the packages `pip` installed (such as pypdf). `.claude/settings.json` allows both spellings.
+
+```bash
+python3 tools/search_stats.py
+```
+
+Render its sections in this order, each as a card with an `<h3>` and a plain table (same escaping rule; query labels and portal names come from scraped data):
+
+1. **Token efficiency** - when `available` is false, show its `note` as a muted one-line notice, not an empty chart.
+2. **Error rates** - `errors.by_step` (events, errors, rate, top error types) and `errors.search_by_portal` (queries, error %, empty %, median/p95 ms); the last runs from `errors.runs` as a small table.
+3. **Query quality** - `query_quality.queries`: portal, query, runs, hits, new %, duplicate %, out-of-area %, scored 60+, applied, with `prune_candidate` and `noisy` flags as amber pills. Show the section's `note` above the table.
+4. **Funnel by portal** - `funnel`: stored, fit mix, ranked, scored 60+, applied, interview or better.
+5. **Scorer quality** - `scorer.score_by_outcome`, `quick_fit_disagreement`, `rescore_drift`.
+
+Empty sections render a one-line "no data yet" notice. The tab stays fully offline like the rest of the report.
 
 ---
 
@@ -140,7 +160,7 @@ Then present:
 ## Design Principles
 
 - **Self-contained.** One file, fully offline — charts are inline SVG, no CDN or external requests of any kind.
-- **Data-only.** This command reads and renders; it never writes to the tracker or archive.
+- **Data-only.** This command reads and renders; it never writes to the tracker or the company folders.
 - **Idempotent.** Re-running overwrites the previous report at the same path — no accumulation.
 - **Graceful on sparse data.** With only a few rows (as now), charts render correctly for small N; the table is the primary value. Do not suppress charts just because N is small.
 - **No fabrication.** Every number in the report comes directly from the CSV or outcome files. Do not infer or estimate missing fields.

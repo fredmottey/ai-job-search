@@ -20,6 +20,56 @@ Primary (your market's job boards - scaffold one with `/add-portal`):
 
 Secondary (company career pages via Google):
 - Direct Google searches with `site:` filters for known target companies
+- `site:boards.greenhouse.io`, `site:jobs.lever.co`, `site:jobs.ashbyhq.com` - where most tech companies host their postings
+
+## Portal CLI queries (this fork)
+
+Fill in a few queries per portal you use. Set `enabled: false` in a portal's plan entry, or delete its section, to skip it. Keep each query's label unchanged across runs so the per-query stats from `tools/search_stats.py` add up, and prune queries that only return duplicates after a few runs.
+
+### linkedin-search / freehire-search (CLI) - run on every /scrape
+
+| Title query | LinkedIn (`-q`, with `-l "[YOUR_COUNTRY_OR_METRO]"` and optionally `--remote remote`) | freehire (`-q`) |
+|---|---|---|
+| [ROLE_FAMILY_1] | `"[JOB_TITLE_1]"`, `"[JOB_TITLE_2]"` | `title:"[JOB_TITLE_1]"` |
+| [ROLE_FAMILY_2] | `"[JOB_TITLE_3]"` | `title:"[JOB_TITLE_3]"` |
+
+### hn-hiring-search (CLI, optional)
+
+Hacker News "Who is hiring?" monthly threads (`--source whoishiring`) and YC job ads. Run each with `--jobage 14`; add `-l "<comma-separated places>"` to filter by location text.
+
+- `-q "[KEYWORD_1]"`, `-q "[KEYWORD_2]"`
+
+### a16z-search (CLI, optional)
+
+The a16z portfolio board. Its keyword search matches any word, so pass `--job-type <type> --jobage 14` and keep queries narrow (25 newest matches per query).
+
+- `-q "[KEYWORD_1]" --job-type [engineering|product|design|...]`
+
+### vc-boards-search (CLI, optional)
+
+16 venture-capital portfolio boards in one call (about 30 s per query). `-q` is a title phrase. Run each with `--us --jobage 14` for US roles.
+
+- `-q "[JOB_TITLE_1]"`, `-q "[JOB_TITLE_2]"`
+
+### exa-search (CLI, optional, paid)
+
+Semantic search over Greenhouse / Lever / Ashby / Workday posting pages, which finds roles that never reach LinkedIn. Needs your own `EXA_API_TOKEN` in `.env`; each query costs about $0.004. Write queries as plain-language role descriptions, not keyword lists, and **don't pass `--jobage`** (many ATS pages carry no date).
+
+- `-q "[plain-language description of role 1]" -l "[Remote US or your metro]" -n 10`
+
+### Company watchlist (freehire-search, CLI, optional)
+
+Companies you want checked by name on every `/scrape`, even when their postings are older than the usual 14-day window. `--company` takes a comma-separated list of freehire slugs and ORs them; the title clause allows at most 5 OR terms.
+
+```
+--company "<slugs, comma-separated>" -q 'title:"[JOB_TITLE_1]" OR title:"[JOB_TITLE_2]"' --country [us] --jobage 30 -n 50
+```
+
+| Company | freehire slug(s) | Why it's on the list |
+|---|---|---|
+| [COMPANY] | `[slug]` | [reason] |
+
+To find a slug: `search -q '<name>' --no-description -n 3` (the `company_slug` field), then confirm `--company <slug>` returns results.
 
 ## Query Categories
 

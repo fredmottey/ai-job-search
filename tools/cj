@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# cj - start a job-search Claude Code session with telemetry on.
+#
+#   cj [claude args...]   start the local relay if needed, then run claude in this repo
+#   cj --status           is the relay running?
+#   cj --stop             stop the relay
+#   cj --relay            start the relay only (no claude session)
+#
+# Only sessions started through cj export telemetry. Claude Code sends to the
+# local relay on 127.0.0.1 (never straight to the cloud); the relay strips
+# email/account ids, keeps a local copy and forwards to Grafana Cloud.
+#
+# Machine settings live in telemetry/cj.env (gitignored):
+#   GRAFANA_OTLP_ENDPOINT=https://otlp-gateway-<zone>.grafana.net/otlp
+#   GRAFANA_OTLP_INSTANCE_ID=<stack id>
+#   OTELCOL_BIN=$HOME/.local/opt/otelcol-contrib-<ver>/otelcol-contrib   (optional)
+# The Grafana token is read from the macOS Keychain (service "grafana-otlp")
+# and handed to the relay only - it is never exported to Claude Code.
+
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TDIR="$REPO/telemetry"
+CONF="$REPO/tools/otelcol-config.yaml"
+ENVF="$TDIR/cj.env"
+PIDF="$TDIR/otel/relay.pid"
+LOGF="$TDIR/otel/relay.log"
+
+die() { echo "cj: $*" >&2; exit 1; }
+
+relay_running() {
+  [[ -f "$PIDF" ]] && kill -0 "$(cat "$PIDF")" 2>/dev/null
+}
+
+case "${1:-}" in
+  --status)
+    if relay_running; then echo "relay running (pid $(cat "$PIDF"))"; else echo "relay not running"; fi
+    exit 0 ;;
+  --stop)
+    if relay_running; then kill "$(cat "$PIDF")" && rm -f "$PIDF" && echo "relay stopped"; else echo "relay not running"; fi
+    exit 0 ;;
+esac
+
+[[ -f "$ENVF" ]] || die "missing $ENVF (GRAFANA_OTLP_ENDPOINT, GRAFANA_OTLP_INSTANCE_ID)"
+# shellcheck disable=SC1090
+set -a; source "$ENVF"; set +a
+: "${GRAFANA_OTLP_ENDPOINT:?set in telemetry/cj.env}"
+: "${GRAFANA_OTLP_INSTANCE_ID:?set in telemetry/cj.env}"
+OTELCOL_BIN="${OTELCOL_BIN:-$(ls -d "$HOME"/.local/opt/otelcol-contrib-*/otelcol-contrib 2>/dev/null | sort -V | tail -1)}"
+[[ -x "$OTELCOL_BIN" ]] || die "relay binary not found; set OTELCOL_BIN in $ENVF"
+
+mkdir -p "$TDIR/otel"
+touch "$TDIR/events.jsonl"
+
+if ! relay_running; then
+  TOKEN="$(security find-generic-password -s grafana-otlp -a "$USER" -w 2>/dev/null)" \
+    || die "no Keychain item 'grafana-otlp' - store it with: security add-generic-password -s grafana-otlp -a \"\$USER\" -w"
+  # The token goes into the relay's environment only.
+  CJ_TELEMETRY_DIR="$TDIR" GRAFANA_OTLP_TOKEN="$TOKEN" \
+    nohup "$OTELCOL_BIN" --config "$CONF" >>"$LOGF" 2>&1 &
+  echo $! >"$PIDF"
+  unset TOKEN
+  sleep 1
+  relay_running || die "relay failed to start; see $LOGF"
+  echo "cj: relay started (pid $(cat "$PIDF")), log $LOGF"
+fi
+
+if [[ "${1:-}" == "--relay" ]]; then
+  echo "cj: relay is up; not starting claude (--relay)"
+  exit 0
+fi
+
+# Grafana settings stay out of Claude Code's environment.
+unset GRAFANA_OTLP_ENDPOINT GRAFANA_OTLP_INSTANCE_ID GRAFANA_OTLP_TOKEN
+
+CJ_SESSION="cj-$(date -u +%Y%m%dT%H%M%SZ)-$(uuidgen | tr 'A-Z' 'a-z' | cut -c1-8)"
+export CJ_SESSION
+export CLAUDE_CODE_ENABLE_TELEMETRY=1
+export OTEL_METRICS_EXPORTER=otlp
+export OTEL_LOGS_EXPORTER=otlp
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+export OTEL_METRICS_INCLUDE_ACCOUNT_UUID=false
+# Grafana Cloud (Mimir) rejects delta sums: "invalid temporality and type combination".
+export OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=cumulative
+export OTEL_LOG_USER_PROMPTS=0
+export OTEL_LOG_TOOL_DETAILS=0
+export OTEL_RESOURCE_ATTRIBUTES="service.name=claude-code,project=ai-job-search,cj.session=${CJ_SESSION}"
+
+cd "$REPO"
+exec claude "$@"

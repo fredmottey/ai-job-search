@@ -1,0 +1,20 @@
+{
+  "name": "exa-cli",
+  "version": "1.0.0",
+  "description": "CLI for finding US job postings on applicant-tracking-system pages (Greenhouse, Lever, Ashby, Workday) through the Exa search API, plus employer research. Zero runtime dependencies. Needs EXA_API_TOKEN; calls are billed.",
+  "type": "module",
+  "main": "src/cli.ts",
+  "bin": {
+    "exa-search": "src/cli.ts"
+  },
+  "scripts": {
+    "start": "bun run src/cli.ts",
+    "test": "bun test --timeout 30000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "@types/bun": "1.3.14"
+  }
+}

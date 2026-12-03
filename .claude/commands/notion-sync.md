@@ -110,7 +110,13 @@ The page body is what makes a row worth clicking. Build it **only from stored da
 1. Never write or rebuild a body for an expired-only entry, including when `--rebuild` is set. Step 4 skips an expired-only entry when no matching page exists.
 2. **Fit summary** - a short section from `job_scraper/seen_jobs.json` fields: score, verdict, quick-fit level, first-seen and ranked dates. If the job is in the tracker, add the application timeline (date applied, channel, current status, dated notes from the `notes` column) and name the submitted documents from `cv_file`/`cover_letter_file` (filenames only - the documents themselves never sync). **When the status is `drafted`, write "drafted YYYY-MM-DD, not yet submitted" instead of a date applied, and call the files drafts rather than submitted documents** (page bodies are write-once - Step 4.4).
 3. **The posting** - WebFetch the job URL and write a readable digest: what the role is, key requirements, practical details (location, deadline, salary if stated). Retry a 403 with browser headers per `.claude/skills/job-application-assistant/09-web-research.md` first. If the fetch still fails or redirects to a listing page, write "Posting no longer available (checked YYYY-MM-DD)" - **never reconstruct a posting from memory**.
-4. **Links** - the posting URL; derive `<company>_<role>` by the **Subfolder naming** rule in `documents/README.md`, and if that archive exists locally, name its path (plain text - the destination cannot link into the filesystem).
+4. **Links** - the posting URL; derive `Companies/<company-slug>/` by the **Company folder naming** rule in `documents/README.md`, and if that folder exists locally, name its path (plain text - the destination cannot link into the filesystem).
+5. **Page template** - when `job_scraper/notion_sync.json` sets `page_template`, the body follows it. Creating a page through the API does not apply the database's default template, so do it explicitly: fetch the template page once per run, create each page with the template's icon (`page_icon` when set), and lay the body out as the Fit summary followed by the template's sections in the template's order, keeping its headings and callouts. Put the posting digest (item 3) into the template's position section (e.g. Tech Stack / Key Skills) instead of a separate heading; leave a template prompt unfilled rather than guess at it.
+6. **Company health and culture** - when `notion_sync.json` lists `research_fields`, research each company once per run and fill those fields by the rubric in `research_rubric`:
+   - Evidence: the `exa-search` skill's `company` command (`news`/`profile` for health, `culture` for work-life balance). Reuse `exa_leads` in `Companies/<company-slug>/research-cache.json` when they are under 30 days old; otherwise run the lookup and store the result there.
+   - Set the select properties, and append a `## Company Health & Culture` section: a callout with both ratings and the research date, then **Finances**, **Culture / WLB** and **Watch out** bullets, each citing the source URLs it rests on. Say when a rating rests on search snippets rather than read pages.
+   - Rate `⚪ Unknown` when there is no evidence or the results are about a different company with the same name. Never rate from the company's own job ads or marketing.
+   - Rows whose research fields are empty get them filled on any later sync. This is the one exception to write-once bodies, and it is additive: append the section and never rewrite existing text.
 
 Keep the page under ~40 blocks; this is a briefing, not a mirror of the posting.
 
@@ -131,7 +137,7 @@ Synced <N> jobs (threshold: score ≥ <T>): <C> created, <U> updated, <R> re-key
 | ⇄ | ... | ... | applied | 74 |
 ```
 
-A re-keyed row (⇄, Step 4.2) counts under re-keyed, not updated. List each skipped job with its URL and the `Key` of every row that URL matched. List failures with their error and the suggestion to re-run - the upsert is idempotent, so a re-run only touches what failed. Update `last_sync` in the sync-state file.
+A re-keyed row (⇄, Step 4.2) counts under re-keyed, not updated. List each skipped job with its URL and the `Key` of every row that URL matched. List failures with their error and the suggestion to re-run - the upsert is idempotent, so a re-run only touches what failed. Update `last_sync` in the sync-state file. Then log the run - counts only, never page content: `python3 tools/telemetry.py emit --event notion.sync --status <ok|error> [--error-type notion_error] --field created=<C> --field updated=<U> --field rekeyed=<R> --field skipped=<A> --field failed=<F>`, with `--status error --error-type notion_error` when any page failed.
 
 Remind the user once (first run only): the repo files remain the source of truth - edits made in the destination never flow back, and `/outcome` is still how application results get recorded.
 
@@ -144,7 +150,7 @@ Remind the user once (first run only): the repo files remain the source of truth
 3. **Page bodies are write-once.** Property updates keep rows current; bodies belong to the user after creation. Only `--rebuild` may rewrite them, and it says so before doing it.
 4. **Never fabricate.** A dead posting URL gets an explicit "unavailable" note, not a reconstruction. Every page claim traces to stored state or fetched content.
 5. **Job data only.** The candidate profile, behavioral notes, and evaluation framework never sync - this is a pipeline view, not a profile export.
-6. **Documents never leave the machine.** CVs and cover letters sync as **filenames only** - never upload, attach, or embed the documents themselves, nor HTML/text renditions of their content, into the destination. The local repo and `documents/applications/` archive are the only home for application documents; the row's page names them so the user knows what to open locally.
+6. **Documents never leave the machine.** CVs and cover letters sync as **filenames only** - never upload, attach, or embed the documents themselves, nor HTML/text renditions of their content, into the destination. The local repo and `Companies/<company-slug>/` folders are the only home for application documents; the row's page names them so the user knows what to open locally.
 
 ---
 

@@ -1,0 +1,99 @@
+# Local OpenTelemetry Collector (relay) for the job-search pipeline.
+# Started by tools/cj; holds no secrets. Every value below that varies by
+# machine or account comes from the environment cj sets:
+#   CJ_TELEMETRY_DIR          absolute path of the repo's telemetry/ dir (gitignored)
+#   GRAFANA_OTLP_ENDPOINT     e.g. https://otlp-gateway-<zone>.grafana.net/otlp
+#   GRAFANA_OTLP_INSTANCE_ID  Grafana Cloud stack / instance id
+#   GRAFANA_OTLP_TOKEN        read from the macOS Keychain by cj, never a file
+#
+# Flows:
+#   Claude Code (OTLP, localhost only) --strip identity--> local copy + Grafana
+#   telemetry/events.jsonl (tools/telemetry.py) --tail--> Grafana (Loki)
+
+extensions:
+  basicauth/grafana:
+    client_auth:
+      username: ${env:GRAFANA_OTLP_INSTANCE_ID}
+      password: ${env:GRAFANA_OTLP_TOKEN}
+  file_storage/offsets:
+    directory: ${env:CJ_TELEMETRY_DIR}/otel/state
+    create_directory: true
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4317
+      http:
+        endpoint: 127.0.0.1:4318
+  file_log/events:
+    include: ["${env:CJ_TELEMETRY_DIR}/events.jsonl"]
+    start_at: beginning
+    storage: file_storage/offsets
+    operators:
+      - type: json_parser
+        parse_from: body
+        parse_to: attributes
+        timestamp:
+          parse_from: attributes.ts
+          layout_type: gotime
+          layout: "2006-01-02T15:04:05.000Z07:00"
+
+processors:
+  memory_limiter:
+    check_interval: 5s
+    limit_mib: 200
+  batch:
+    timeout: 10s
+  # Claude Code attaches these to every metric and event; user.email cannot be
+  # switched off in Claude Code itself, so it is removed here, at both levels.
+  resource/strip_identity:
+    attributes:
+      - {key: user.email, action: delete}
+      - {key: user.id, action: delete}
+      - {key: user.account_uuid, action: delete}
+      - {key: user.account_id, action: delete}
+      - {key: organization.id, action: delete}
+  attributes/strip_identity:
+    actions:
+      - {key: user.email, action: delete}
+      - {key: user.id, action: delete}
+      - {key: user.account_uuid, action: delete}
+      - {key: user.account_id, action: delete}
+      - {key: organization.id, action: delete}
+      - {key: prompt, action: delete}
+  resource/events:
+    attributes:
+      - {key: service.name, value: job-search-pipeline, action: upsert}
+      - {key: project, value: ai-job-search, action: upsert}
+
+exporters:
+  file/claude_copy:
+    path: ${env:CJ_TELEMETRY_DIR}/otel/claude.jsonl
+    format: json
+    rotation:
+      max_megabytes: 50
+      max_backups: 20
+  otlp_http/grafana:
+    endpoint: ${env:GRAFANA_OTLP_ENDPOINT}
+    auth:
+      authenticator: basicauth/grafana
+
+service:
+  extensions: [basicauth/grafana, file_storage/offsets]
+  telemetry:
+    logs:
+      level: warn
+  pipelines:
+    metrics/claude:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/strip_identity, attributes/strip_identity, batch]
+      exporters: [file/claude_copy, otlp_http/grafana]
+    logs/claude:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/strip_identity, attributes/strip_identity, batch]
+      exporters: [file/claude_copy, otlp_http/grafana]
+    logs/events:
+      receivers: [file_log/events]
+      processors: [memory_limiter, resource/events, batch]
+      exporters: [otlp_http/grafana]
