@@ -5,7 +5,8 @@ additions and reworks built during one person's real job search, then scrubbed o
 data. The upstream history is intact, so you can still pull upstream updates (see `SETUP.md`,
 section 8).
 
-For a visual tour of every command, skill and agent, open `docs/workflow-map.html` in a browser.
+For a visual tour of every command, skill and agent, open the
+[workflow map](https://fredmottey.github.io/ai-job-search/workflow-map.html) (the source is `docs/workflow-map.html`; open it locally in a browser).
 It marks each part as new, improved or unchanged from the original project.
 
 ## New in this fork
