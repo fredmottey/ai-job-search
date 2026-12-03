@@ -327,6 +327,41 @@ Upstream keeps improving the methodology files your fork has personalized, so pl
      Forks also inherit a `.github/workflows/upstream-watch.yml` that runs this weekly and writes the result into a single rolling issue (it no-ops on the upstream template itself, and stays disabled on a fork until you enable Actions).
 3. **Merge normally.** `git merge upstream/master` (or `git pull`) three-way-merges upstream's edits around your personalization; because methodology edits rarely touch the lines `/setup` filled in, most updates land cleanly. A conflict in a personalized file is a *feature*, not a failure — it means upstream changed methodology in a section you customized, and the version marker plus its changelog commit tell you why. Resolve by keeping your data and adopting the methodology change around it.
 
+## 9. Optional integrations in this fork
+
+Each of these stays off until you set it up, and nothing else breaks without it.
+
+**Resume rendering (needed for the Markdown resumes).** Install Google Chrome. Render with
+`python3 Resumes/scripts/render.py Resumes/versions/<name>.md`. Try it on the sample first:
+`python3 Resumes/scripts/render.py examples/sample-candidate/Resumes/versions/example-co-platform-engineer.md`.
+
+**Notion sync (`/notion-sync`).** Connect the Notion MCP server:
+`claude mcp add --transport http notion https://mcp.notion.com/mcp`, start a new session, and run
+`/mcp` to log in. The first `/notion-sync` finds or creates a "Job Search Pipeline" database and
+writes its id to `job_scraper/notion_sync.json` (gitignored). After that, `/rank` syncs at the end
+of every run. Optional keys in that file: `page_template` (a Notion page whose layout each job page
+follows) and `research_fields` with `research_rubric` (company health and culture ratings, which
+use Exa). See the command file for details.
+
+**Exa search (paid).** Get an API key from Exa and export it as `EXA_API_TOKEN` before starting
+Claude Code. Without it, the Exa CLI stops with `MISSING_CREDENTIALS`. Costs are listed in
+`.agents/skills/exa-search/SKILL.md`; set `enabled: false` there to have `/scrape` skip Exa.
+
+**Search telemetry.** `tools/telemetry.py` writes a local log to `telemetry/events.jsonl`
+(gitignored); `python3 tools/search_stats.py` summarizes it, and `/html-report` shows it in a
+Search Stats tab. Set `CJ_TELEMETRY=0` to turn it off. To forward it to Grafana Cloud, start
+sessions with `tools/cj`; its header lists the settings it reads from `telemetry/cj.env`
+(gitignored) and the Keychain entry it expects. The relay needs `otelcol-contrib`.
+
+**Gmail sync (`/gmail-sync`).** Needs the Gmail connector (claude.ai Settings, Connectors, Gmail). It proposes tracker updates from
+interview invites, offers and rejections, and writes nothing until you approve the batch.
+
+**Interview drill (`/drill`).** No setup. The first session creates `Drills/state.json`.
+`Drills/MISSION.md` is created from `Drills/MISSION.example.md`.
+
+**Content creation verify script.** `.claude/skills/content-creation/verify.py` needs Python
+Playwright: `pip install playwright && playwright install chromium`.
+
 ## Troubleshooting
 
 ### "salary_data.json not found"

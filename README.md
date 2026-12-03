@@ -20,6 +20,11 @@
   write cover letters, and prepare you for interviews.
 </p>
 
+> **This is a fork with extra tools.** It adds one-page Markdown resumes, a two-reviewer resume
+> check, company case studies, a daily interview drill, more job portals and a fictional sample
+> candidate. Start with [FORK-NOTES.md](FORK-NOTES.md), and open
+> [docs/workflow-map.html](docs/workflow-map.html) in a browser for a map of every command.
+
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a>
   &nbsp;&nbsp;&nbsp;

@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job search workflow map with Fred's adaptations</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a five-stage switchboard (stage columns of clickable parts) above one detail panel,
+   then two mechanism figures and a file-ownership table. */
+:root {
+  --bg: #f3f6f7;
+  --surface: #ffffff;
+  --ink: #15202a;
+  --muted: #586773;
+  --line: #d3dce2;
+  --accent: #0d6b77;
+  --accent-soft: #e1f0f2;
+  --fork: #a85a05;
+  --fork-soft: #fcefdc;
+  --display: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1418; --surface: #162027; --ink: #e4ecf0; --muted: #94a3ae; --line: #2a3943;
+    --accent: #55bcc8; --accent-soft: #15333a; --fork: #f2a64a; --fork-soft: #392810; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1418; --surface: #162027; --ink: #e4ecf0; --muted: #94a3ae; --line: #2a3943;
+  --accent: #55bcc8; --accent-soft: #15333a; --fork: #f2a64a; --fork-soft: #392810; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 56px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 700; }
+h2 { font-size: 1.35rem; font-weight: 600; }
+p { margin: 0; }
+code, .mono { font-family: var(--mono); font-size: 0.9em; }
+.lede { max-width: 68ch; color: var(--muted); font-size: 1.02rem; }
+header { display: grid; gap: 14px; }
+.eyebrow { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); }
+.lede a { color: var(--accent); text-underline-offset: 2px; }
+.values { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 72ch; }
+.values li::marker { color: var(--accent); }
+.values b { font-weight: 600; }
+.howto { max-width: 72ch; color: var(--muted); font-size: 0.95rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 0.88rem; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; }
+.tag { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.04em; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.tag.fork { background: var(--fork-soft); border-color: var(--fork); color: var(--fork); }
+.tag.changed { border: 1px dashed var(--fork); color: var(--fork); }
+.toggle {
+  font: inherit; font-size: 0.88rem; cursor: pointer; padding: 6px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.toggle[aria-pressed="true"] { border-color: var(--fork); background: var(--fork-soft); color: var(--fork); }
+.toggle:focus-visible, .node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Stage board */
+.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.stage { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.stage-head { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); margin-bottom: 4px; }
+.stage-head .num { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.stage-head h3 { font-size: 1.08rem; }
+.stage-head p { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+.node {
+  display: grid; gap: 3px; text-align: left; cursor: pointer; width: 100%;
+  padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font: inherit; transition: opacity .2s, border-color .15s;
+}
+.node:hover { border-color: var(--accent); }
+.node[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.node .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.node .name { font-family: var(--mono); font-weight: 500; font-size: 0.9rem; overflow-wrap: anywhere; }
+.node .kind { font-size: 0.74rem; color: var(--muted); }
+.node.agent { border-radius: 18px; }
+.node.indent { margin-left: 14px; width: calc(100% - 14px); }
+.dim .node[data-origin="upstream"] { opacity: 0.35; }
+
+/* Detail panel */
+.detail { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: grid; gap: 16px; scroll-margin-top: 16px; }
+.detail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.detail-head h2 { font-family: var(--mono); font-weight: 500; font-size: 1.3rem; }
+.detail .what { max-width: 75ch; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.facts > div { min-width: 0; display: grid; align-content: start; gap: 6px; }
+.facts h4 { margin: 0; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+.facts ul { margin: 0; padding-left: 1.1em; font-size: 0.88rem; display: grid; gap: 3px; }
+.facts li { overflow-wrap: anywhere; }
+.facts .none { font-size: 0.88rem; color: var(--muted); }
+.trigger { font-family: var(--mono); font-size: 0.88rem; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; display: inline-block; overflow-wrap: anywhere; }
+
+/* Figures */
+section { display: grid; gap: 14px; }
+section > p { max-width: 75ch; color: var(--muted); }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 12px; }
+.scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; min-width: 860px; color: var(--muted); }
+figcaption { font-size: 0.88rem; color: var(--muted); max-width: 80ch; }
+svg .box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; }
+svg .box.store { fill: var(--bg); }
+svg .box.fork { stroke: var(--fork); fill: var(--fork-soft); }
+svg .box.ext { stroke-dasharray: 5 4; }
+svg .t { fill: var(--ink); font-family: var(--mono); font-size: 14px; font-weight: 500; }
+svg .s { fill: var(--muted); font-family: var(--body); font-size: 12px; }
+svg .lbl { fill: var(--accent); font-family: var(--body); font-size: 12px; font-weight: 600; }
+svg .edge { stroke: currentColor; stroke-width: 1.5; fill: none; }
+svg .edge.fork { stroke: var(--fork); stroke-dasharray: 5 4; }
+svg .rule { stroke: var(--line); stroke-width: 1; }
+
+/* Files table */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 0.88rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--mono); min-width: 190px; overflow-wrap: anywhere; }
+.swipe { display: none; font-size: 0.82rem; color: var(--muted); }
+@media (max-width: 900px) { .swipe { display: block; } }
+.priv { color: var(--fork); font-weight: 600; }
+.needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.need { border-top: 2px solid var(--line); padding-top: 8px; display: grid; gap: 2px; font-size: 0.9rem; }
+.need b { font-family: var(--mono); font-weight: 500; }
+.need span { color: var(--muted); }
+
+@media (max-width: 1060px) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); } .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .board { grid-template-columns: minmax(0, 1fr); } .facts { grid-template-columns: minmax(0, 1fr); } .detail { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { .node { transition: none; } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Claude Code workspace · ai-job-search</span>
+    <h1>Job search workflow map with Fred's adaptations</h1>
+    <p class="lede">A workspace for Claude Code that handles most of a job search alongside you, from finding openings to preparing for the interview. It builds on the open-source <a href="https://github.com/ai-job-search-dev/ai-job-search" target="_blank" rel="noopener">ai-job-search</a> project, with tools Fred added and reworked for his own search. Here's what it does for you:</p>
+    <ul class="values">
+      <li><b>Finds openings.</b> Searches LinkedIn and other job boards, including Hacker News hiring threads and venture-capital portfolio boards, and skips jobs you've already seen or applied to.</li>
+      <li><b>Tells you which ones are worth your time.</b> Scores each posting against your skills, goals and deal-breakers, and flags postings that look fake or stale.</li>
+      <li><b>Writes a resume for each job from your real experience.</b> Every line comes from a master list of facts you approved, so nothing gets made up.</li>
+      <li><b>Gets a second opinion before you send.</b> Reviewers read your resume the way the company's hiring manager would, and suggest fixes.</li>
+      <li><b>Researches the company.</b> Collects what the company has said publicly about its own problems, and drafts a short case study of how you'd help.</li>
+      <li><b>Gets you ready for interviews.</b> Builds a prep pack for each interview stage, runs mock interviews, and quizzes you daily with practice questions.</li>
+      <li><b>Keeps track.</b> Records every application and result, can pick up status updates from your Gmail, and builds a dashboard of your search.</li>
+    </ul>
+    <p class="howto">You start each step by typing a command such as <code>/apply</code> in Claude Code. Claude drafts and you decide: nothing is sent to an employer for you. The map below groups every command by stage of the search. Pick one to see what it does, what it needs, and what it hands off to.</p>
+    <div class="legend">
+      <span class="chip"><span class="tag fork">added</span><span>new, built by Fred <span id="count-fork" class="mono"></span></span></span>
+      <span class="chip"><span class="tag changed">improved</span><span>from the original project, improved by Fred <span id="count-changed" class="mono"></span></span></span>
+      <span class="chip"><span class="tag">original</span><span>from the original project, unchanged <span id="count-upstream" class="mono"></span></span></span>
+      <button class="toggle" id="dimToggle" type="button" aria-pressed="false">Highlight Fred's changes</button>
+    </div>
+  </header>
+
+  <div>
+    <div class="board" id="board" aria-label="Workflow stages"></div>
+  </div>
+
+  <article class="detail" id="detail" aria-live="polite"></article>
+
+  <section>
+    <h2>From scrape to shortlist</h2>
+    <p>Finding jobs is two commands with a state file between them. <code>/scrape</code> only collects and dedupes; <code>/rank</code> does the scoring, so a big scrape never costs a full evaluation per posting.</p>
+    <figure>
+      <span class="swipe">Swipe sideways to see the whole diagram.</span>
+      <div class="scroll">
+      <svg viewBox="0 0 1000 330" role="img" aria-label="Portal CLIs feed search_runner, which passes hits to scrape_state for dedup against seen_jobs.json and the application tracker; new jobs are saved to seen_jobs.json, scored by /rank with posting-scorer agents, and the shortlist is pushed to Notion by /notion-sync.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          <marker id="a1f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c07a20"/></marker>
+        </defs>
+        <!-- Row 1 -->
+        <rect class="box" x="26" y="34" width="170" height="54" rx="6"/>
+        <rect class="box" x="20" y="40" width="170" height="54" rx="6"/>
+        <text class="t" x="105" y="63" text-anchor="middle">Portal CLIs</text>
+        <text class="s" x="105" y="81" text-anchor="middle">10 job boards, via Bun</text>
+
+        <rect class="box fork" x="270" y="40" width="170" height="54" rx="6"/>
+        <text class="t" x="355" y="63" text-anchor="middle">search_runner.py</text>
+        <text class="s" x="355" y="81" text-anchor="middle">/scrape runs the plan</text>
+
+        <rect class="box" x="520" y="40" width="170" height="54" rx="6"/>
+        <text class="t" x="605" y="63" text-anchor="middle">scrape_state.py</text>
+        <text class="s" x="605" y="81" text-anchor="middle">dedup + quick fit</text>
+
+        <rect class="box store" x="790" y="40" width="190" height="54" rx="2"/>
+        <line class="rule" x1="790" y1="48" x2="980" y2="48"/>
+        <text class="t" x="885" y="68" text-anchor="middle">seen_jobs.json</text>
+        <text class="s" x="885" y="85" text-anchor="middle">every job ever seen</text>
+
+        <line class="edge" x1="196" y1="67" x2="268" y2="67" marker-end="url(#a1)"/>
+        <text class="lbl" x="232" y="59" text-anchor="middle">hits</text>
+        <line class="edge" x1="440" y1="67" x2="518" y2="67" marker-end="url(#a1)"/>
+        <text class="lbl" x="479" y="59" text-anchor="middle">pool</text>
+        <line class="edge" x1="690" y1="67" x2="788" y2="67" marker-end="url(#a1)"/>
+        <text class="lbl" x="739" y="59" text-anchor="middle">new jobs</text>
+
+        <!-- Side stores -->
+        <rect class="box store fork ext" x="270" y="152" width="170" height="46" rx="2"/>
+        <text class="t" x="355" y="172" text-anchor="middle">telemetry/</text>
+        <text class="s" x="355" y="189" text-anchor="middle">one event per query</text>
+        <line class="edge fork" x1="355" y1="94" x2="355" y2="150" marker-end="url(#a1f)"/>
+        <text class="lbl" x="363" y="126">logs</text>
+
+        <rect class="box store" x="520" y="152" width="170" height="46" rx="2"/>
+        <text class="t" x="605" y="172" text-anchor="middle">tracker.csv</text>
+        <text class="s" x="605" y="189" text-anchor="middle">your applications</text>
+        <line class="edge" x1="605" y1="150" x2="605" y2="96" marker-end="url(#a1)"/>
+        <text class="lbl" x="613" y="126">skip applied</text>
+
+        <!-- Row 2, right to left -->
+        <rect class="box" x="790" y="250" width="190" height="54" rx="6"/>
+        <text class="t" x="885" y="273" text-anchor="middle">/rank</text>
+        <text class="s" x="885" y="291" text-anchor="middle">posting-scorer agents</text>
+        <line class="edge" x1="855" y1="94" x2="855" y2="248" marker-end="url(#a1)"/>
+        <text class="lbl" x="847" y="176" text-anchor="end">unscored</text>
+        <line class="edge" x1="915" y1="248" x2="915" y2="96" marker-end="url(#a1)"/>
+        <text class="lbl" x="923" y="176">scores</text>
+
+        <rect class="box" x="520" y="250" width="170" height="54" rx="6"/>
+        <text class="t" x="605" y="273" text-anchor="middle">Shortlist</text>
+        <text class="s" x="605" y="291" text-anchor="middle">you pick one for /apply</text>
+        <line class="edge" x1="790" y1="277" x2="692" y2="277" marker-end="url(#a1)"/>
+        <text class="lbl" x="741" y="269" text-anchor="middle">top matches</text>
+
+        <rect class="box" x="270" y="250" width="170" height="54" rx="6"/>
+        <text class="t" x="355" y="273" text-anchor="middle">/notion-sync</text>
+        <text class="s" x="355" y="291" text-anchor="middle">read-only view</text>
+        <line class="edge" x1="520" y1="277" x2="442" y2="277" marker-end="url(#a1)"/>
+        <text class="lbl" x="481" y="269" text-anchor="middle">rows</text>
+
+        <rect class="box store ext" x="20" y="250" width="170" height="54" rx="2"/>
+        <text class="t" x="105" y="273" text-anchor="middle">Notion database</text>
+        <text class="s" x="105" y="291" text-anchor="middle">optional, yours</text>
+        <line class="edge" x1="270" y1="277" x2="192" y2="277" marker-end="url(#a1)"/>
+        <text class="lbl" x="231" y="269" text-anchor="middle">upserts</text>
+      </svg>
+      </div>
+      <figcaption>Repo files are the system of record: <code>seen_jobs.json</code> owns scraped jobs and their scores, <code>job_search_tracker.csv</code> owns applications. Notion is a disposable view that never syncs back. Amber marks the search logging Fred added; dashed boxes are optional.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What /apply does with one posting</h2>
+    <p>The drafter never grades its own work. Three reviewer agents read the drafts at once, and only edits that trace back to facts you approved in <code>Resumes/master.md</code> get applied.</p>
+    <figure>
+      <span class="swipe">Swipe sideways to see the whole diagram.</span>
+      <div class="scroll">
+      <svg viewBox="0 0 1220 350" role="img" aria-label="A posting goes through posting-fetcher, then a fit evaluation shown to you, then drafting from master.md. Three reviewer agents (application-reviewer and two resume-reviewers) critique the drafts in parallel, and their grounded edits are applied before rendering PDFs into the company folder.">
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <rect class="box store ext" x="20" y="150" width="120" height="56" rx="2"/>
+        <text class="t" x="80" y="174" text-anchor="middle">Posting</text>
+        <text class="s" x="80" y="193" text-anchor="middle">URL or text</text>
+
+        <rect class="box" x="204" y="150" width="140" height="56" rx="20"/>
+        <text class="t" x="274" y="174" text-anchor="middle">posting-fetcher</text>
+        <text class="s" x="274" y="193" text-anchor="middle">integrity gate</text>
+
+        <rect class="box" x="408" y="150" width="140" height="56" rx="6"/>
+        <text class="t" x="478" y="174" text-anchor="middle">1 · Fit check</text>
+        <text class="s" x="478" y="193" text-anchor="middle">shown to you first</text>
+
+        <rect class="box" x="612" y="150" width="140" height="56" rx="6"/>
+        <text class="t" x="682" y="174" text-anchor="middle">2 · Draft</text>
+        <text class="s" x="682" y="193" text-anchor="middle">resume + letter</text>
+
+        <rect class="box store" x="612" y="26" width="140" height="50" rx="2"/>
+        <line class="rule" x1="612" y1="34" x2="752" y2="34"/>
+        <text class="t" x="682" y="54" text-anchor="middle">master.md</text>
+        <text class="s" x="682" y="70" text-anchor="middle">approved facts</text>
+        <line class="edge" x1="682" y1="76" x2="682" y2="148" marker-end="url(#a2)"/>
+        <text class="lbl" x="690" y="117">only these</text>
+
+        <line class="edge" x1="140" y1="178" x2="202" y2="178" marker-end="url(#a2)"/>
+        <text class="lbl" x="172" y="170" text-anchor="middle">URL</text>
+        <line class="edge" x1="344" y1="178" x2="406" y2="178" marker-end="url(#a2)"/>
+        <text class="lbl" x="375" y="170" text-anchor="middle">clean</text>
+        <line class="edge" x1="548" y1="178" x2="610" y2="178" marker-end="url(#a2)"/>
+        <text class="lbl" x="579" y="170" text-anchor="middle">if a fit</text>
+
+        <text class="s" x="915" y="24" text-anchor="middle">3 · in parallel</text>
+        <rect class="box" x="830" y="40" width="170" height="56" rx="20"/>
+        <text class="t" x="915" y="64" text-anchor="middle">application-reviewer</text>
+        <text class="s" x="915" y="83" text-anchor="middle">researches company</text>
+        <rect class="box fork" x="830" y="150" width="170" height="56" rx="20"/>
+        <text class="t" x="915" y="174" text-anchor="middle">resume-reviewer</text>
+        <text class="s" x="915" y="193" text-anchor="middle">role's hiring manager</text>
+        <rect class="box fork" x="830" y="260" width="170" height="56" rx="20"/>
+        <text class="t" x="915" y="284" text-anchor="middle">resume-reviewer</text>
+        <text class="s" x="915" y="303" text-anchor="middle">adjacent-team manager</text>
+
+        <path class="edge" d="M752,178 C790,178 790,68 828,68" marker-end="url(#a2)"/>
+        <line class="edge" x1="752" y1="178" x2="828" y2="178" marker-end="url(#a2)"/>
+        <path class="edge" d="M752,178 C790,178 790,288 828,288" marker-end="url(#a2)"/>
+        <text class="lbl" x="772" y="140" text-anchor="middle">drafts</text>
+
+        <path class="edge" d="M1000,68 C1032,68 1032,178 1062,178" marker-end="url(#a2)"/>
+        <line class="edge" x1="1000" y1="178" x2="1062" y2="178"/>
+        <path class="edge" d="M1000,288 C1032,288 1032,178 1062,178"/>
+        <text class="lbl" x="1032" y="140" text-anchor="middle">edits</text>
+
+        <rect class="box" x="1064" y="150" width="136" height="56" rx="6"/>
+        <text class="t" x="1132" y="174" text-anchor="middle">4 · Revise</text>
+        <text class="s" x="1132" y="193" text-anchor="middle">render, check PDF</text>
+
+        <rect class="box store" x="1064" y="272" width="136" height="50" rx="2"/>
+        <line class="rule" x1="1064" y1="280" x2="1200" y2="280"/>
+        <text class="t" x="1132" y="300" text-anchor="middle">Companies/</text>
+        <text class="s" x="1132" y="316" text-anchor="middle">&lt;company&gt;/ files</text>
+        <line class="edge" x1="1132" y1="206" x2="1132" y2="270" marker-end="url(#a2)"/>
+        <text class="lbl" x="1140" y="243">writes</text>
+      </svg>
+      </div>
+      <figcaption>Rounded pills are subagents with read-only tools: they return text, and the drafter decides what to apply. Edits the reviewers disagree on come back to you instead of being applied. <code>/tailor-resume</code> runs the same two resume-reviewers on its own, without the cover letter or the fit check.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Where things live</h2>
+    <p>The commands hand work to each other through files, so knowing who writes what is most of knowing how the system works. Rows marked <span class="priv">private</span> are gitignored and never leave your machine.</p>
+    <span class="swipe">Swipe sideways to see every column.</span>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Path</th><th>Holds</th><th>Written by</th><th>Read by</th><th>Git</th></tr></thead>
+        <tbody>
+          <tr><td>CLAUDE.md, job-application-assistant/01 to 10</td><td>Your profile, target roles, writing style, fit rubric, templates, checklists</td><td>/setup, /expand, you</td><td>nearly everything</td><td>tracked; keep your fork private once filled in</td></tr>
+          <tr><td>Resumes/master.md</td><td>Every approved bullet and number, plus a "Do not claim" list</td><td>you, /setup</td><td>/tailor-resume, /resume-review, /apply</td><td class="priv">private</td></tr>
+          <tr><td>Resumes/versions/*.md</td><td>One tailored one-page resume per role</td><td>/tailor-resume</td><td>render.py, /resume-review</td><td class="priv">private</td></tr>
+          <tr><td>Companies/&lt;company&gt;/</td><td>Posting, research, case study, resume and letter PDFs, outcome, interview prep</td><td>/apply, /company-case-study, /outcome, /interview</td><td>/apply, /interview, /resume-review</td><td class="priv">private</td></tr>
+          <tr><td>job_scraper/seen_jobs.json</td><td>Every scraped job with status and fit score</td><td>/scrape, /rank</td><td>/rank, /notion-sync</td><td class="priv">private</td></tr>
+          <tr><td>job_search_tracker.csv</td><td>Applications and their current status</td><td>/apply, /outcome, /gmail-sync</td><td>/scrape (dedup), /html-report, /notion-sync</td><td class="priv">private</td></tr>
+          <tr><td>Drills/banks/*.md</td><td>Interview question cards with rubrics</td><td>you</td><td>/drill</td><td>tracked</td></tr>
+          <tr><td>Drills/state.json</td><td>When each card is next due</td><td>/drill</td><td>/drill</td><td class="priv">private</td></tr>
+          <tr><td>telemetry/</td><td>Search events per query and per run</td><td>search_runner.py</td><td>search_stats.py</td><td class="priv">private</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>What you need installed</h2>
+    <div class="needs">
+      <div class="need"><b>Claude Code</b><span>Everything runs inside a session started in the repo root.</span></div>
+      <div class="need"><b>Bun</b><span>The portal search CLIs used by /scrape and /add-portal.</span></div>
+      <div class="need"><b>Google Chrome</b><span>Headless rendering of resumes, letters and case studies to PDF.</span></div>
+      <div class="need"><b>Python 3</b><span>State tools, renderer, drill scheduler. Standard library only.</span></div>
+      <div class="need"><b>Optional</b><span>Notion MCP for /notion-sync, Gmail MCP for /gmail-sync, an Exa API key for exa-search.</span></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const STAGES = [
+  { id: "setup", name: "Set up", blurb: "Teach Claude who you are and what you want." },
+  { id: "find", name: "Find", blurb: "Search job boards, dedupe, score." },
+  { id: "apply", name: "Apply", blurb: "Evaluate fit, write and review documents." },
+  { id: "interview", name: "Interview", blurb: "Prep for a real interview and drill daily." },
+  { id: "track", name: "Track", blurb: "Record outcomes and see the pipeline." }
+];
+const KIND = { command: "command", skill: "skill", agent: "subagent", portal: "search CLIs", tool: "script" };
+const N = [
+  // Set up
+  { id: "setup", stage: "setup", name: "/setup", kind: "command", origin: "changed",
+    what: "Interviews you, or reads the documents you drop in documents/, and fills in the profile files every other step reads: experience, skills, target roles, deal-breakers and writing style.",
+    trigger: "/setup   (or /setup --section <name> to redo one part)",
+    reads: ["documents/ (CV, LinkedIn export, references)", "Companies/*/outcome-*.md, to calibrate the fit rubric"],
+    writes: ["CLAUDE.md candidate profile", "job-application-assistant/01 to 04", "Resumes/master.md, from the example"],
+    calls: [], needs: "Nothing beyond Claude Code. Warns you if your git remote is public before writing personal data." },
+  { id: "expand", stage: "setup", name: "/expand", kind: "command", origin: "changed",
+    what: "Finds skills and achievements hidden in your documents and public profiles (GitHub, portfolio, talks) and adds them to the profile. Additive only; it never rewrites what is there.",
+    trigger: "/expand", reads: ["documents/", "public profile URLs you give it"], writes: ["01-candidate-profile.md"], calls: [], needs: "" },
+  { id: "add-portal", stage: "setup", name: "/add-portal", kind: "command", origin: "upstream",
+    what: "Builds a search skill for a job board you name: investigates the site and its robots.txt, scaffolds a CLI from the existing portal pattern, test-runs a live query, then registers it with /scrape.",
+    trigger: "/add-portal <portal URL>", reads: [".agents/skills/* as the pattern"], writes: [".agents/skills/<portal>-search/"], calls: ["fetch_page.py", "security_guards.py"], needs: "Bun." },
+  { id: "add-template", stage: "setup", name: "/add-template", kind: "command", origin: "upstream",
+    what: "Registers your own resume or cover letter template (Markdown, LaTeX, Typst) with its compile command, test-compiles it, and makes /apply use it. This fork already ships and activates a Markdown resume and letter template.",
+    trigger: "/add-template <path>   /add-template --list   /add-template --use <name>", reads: ["your template files"], writes: ["templates/cv/<name>/, templates/cover_letters/<name>/", "template blocks in 05 and 06"], calls: [], needs: "" },
+  { id: "reset", stage: "setup", name: "/reset", kind: "command", origin: "changed",
+    what: "Clears profile data back to blank so /setup can start fresh. Shows what it will delete and waits for you to confirm.",
+    trigger: "/reset <scope>", reads: [], writes: ["profile files, scraper state (by scope)"], calls: [], needs: "" },
+  { id: "content", stage: "setup", name: "content-creation", kind: "skill", origin: "fork",
+    what: "Voice, outline and verify workflow for anything you send: cover letters, LinkedIn or email messages, case-study pages. You approve an outline before the full draft, and a verify script checks the style rules before you see it.",
+    trigger: "\"write a message to...\", or any page or letter you will send", reads: ["03-writing-style.md"], writes: ["the draft you asked for"], calls: ["verify.py"], needs: "" },
+
+  // Find
+  { id: "scrape", stage: "find", name: "/scrape", kind: "skill", origin: "changed",
+    what: "Runs every enabled portal CLI in parallel from a query plan, dedupes against every job seen before and every job you applied to, does a quick fit check, and saves what is new.",
+    trigger: "/scrape   or \"find new jobs\"", reads: ["job-scraper/search-queries.md", "seen_jobs.json and the tracker, via scrape_state.py"], writes: ["job_scraper/seen_jobs.json", "telemetry/ events"], calls: ["Portal CLIs", "search_runner.py", "scrape_state.py"], needs: "Bun." },
+  { id: "portals-up", stage: "find", name: "Portal CLIs", kind: "portal", origin: "upstream", indent: true,
+    what: "Search skills shipped upstream: linkedin-search and freehire-search (any country), plus four Danish boards (jobindex, jobnet, jobdanmark, jobbank) that also serve as worked examples for /add-portal.",
+    trigger: "called by /scrape; or ask for one by name", reads: [], writes: ["JSON results"], calls: [], needs: "Bun. Disable any portal you do not need in search-queries.md." },
+  { id: "portals-fork", stage: "find", name: "More portals", kind: "portal", origin: "fork", indent: true,
+    what: "Search skills this fork adds: exa-search (postings directly on Greenhouse, Lever and Ashby pages), hn-hiring-search (Hacker News \"Who is hiring\" and YC job ads), a16z-search, and vc-boards-search (16 venture-capital portfolio job boards at once).",
+    trigger: "called by /scrape", reads: [], writes: ["JSON results"], calls: [], needs: "Bun. exa-search needs your own Exa API key in .env." },
+  { id: "runner", stage: "find", name: "search_runner.py", kind: "tool", origin: "fork", indent: true,
+    what: "Runs /scrape's query plan, logs one event per query (duration, result count, rate limits) and one summary per run, so you can see which searches actually pay off. search_stats.py reports on them; tools/cj starts a session with telemetry on.",
+    trigger: "called by /scrape", reads: ["the query plan"], writes: ["telemetry/ (local, gitignored)"], calls: ["telemetry.py", "search_stats.py"], needs: "Nothing extra for local events. A Grafana relay (otelcol-config.yaml) is optional." },
+  { id: "rank", stage: "find", name: "/rank", kind: "command", origin: "changed",
+    what: "Scores every new scraped job against your fit rubric with posting-scorer agents working in batches, and returns a ranked shortlist. This is triage: /apply re-evaluates in depth when you pick one.",
+    trigger: "/rank   /rank --all   /rank --focus \"<text>\"", reads: ["seen_jobs.json, via rank_state.py", "your profile and fit rubric"], writes: ["scores and status back to seen_jobs.json"], calls: ["posting-scorer", "rank_state.py", "/notion-sync (optional last step)"], needs: "" },
+  { id: "scorer", stage: "find", name: "posting-scorer", kind: "agent", origin: "upstream", indent: true,
+    what: "Fetches a batch of postings, runs the integrity gate on each (is it real, still open, not a scam or a mass posting), and scores them against the rubric it is handed. Read-only.",
+    trigger: "dispatched by /rank", reads: ["posting URLs"], writes: [], calls: ["fetch_page.py", "posting_guard.py"], needs: "" },
+  { id: "notion", stage: "find", name: "/notion-sync", kind: "command", origin: "changed",
+    what: "Publishes a read-only view of jobs and applications to a Notion database: one row per job, a detail page per shortlisted match. Repo files stay the source of truth; nothing syncs back.",
+    trigger: "/notion-sync", reads: ["seen_jobs.json", "job_search_tracker.csv"], writes: ["your Notion database"], calls: ["job_key.py"], needs: "Notion MCP server and your own database. The field mapping lives in job_scraper/notion_sync.json (gitignored)." },
+
+  // Apply
+  { id: "apply", stage: "apply", name: "/apply", kind: "command", origin: "changed",
+    what: "The main application flow. Fetches the posting, shows you a fit evaluation first, drafts a tailored resume and cover letter, has three reviewer agents critique them in parallel, applies only edits grounded in your facts, renders and checks the PDFs, and records the application.",
+    trigger: "/apply <URL or pasted posting>", reads: ["profile files 01 to 10", "Resumes/master.md", "Companies/<company>/ research, if any"], writes: ["Companies/<company>/ posting, resume and letter PDFs, research-cache.json", "a row in job_search_tracker.csv"], calls: ["posting-fetcher", "application-reviewer", "resume-reviewer x2", "render.py, verify_pdf.py"], needs: "Google Chrome for rendering." },
+  { id: "fetcher", stage: "apply", name: "posting-fetcher", kind: "agent", origin: "upstream", indent: true,
+    what: "Retrieves one posting from a URL, strips it to clean text, and runs the integrity gate before anything gets drafted.",
+    trigger: "dispatched by /apply step 0", reads: ["the posting URL"], writes: [], calls: ["fetch_page.py", "posting_guard.py"], needs: "" },
+  { id: "appreviewer", stage: "apply", name: "application-reviewer", kind: "agent", origin: "upstream", indent: true,
+    what: "Plays the hiring manager: researches the company and critiques the resume and cover letter against the posting. Hands its research back for the cache. Cannot edit files.",
+    trigger: "dispatched by /apply step 3", reads: ["drafts and posting (inline)", "Companies/<company>/research.md"], writes: [], calls: ["web search"], needs: "" },
+  { id: "tailor", stage: "apply", name: "/tailor-resume", kind: "skill", origin: "fork",
+    what: "Builds a one-page Markdown resume for one posting, using only bullets from Resumes/master.md, runs /resume-review on it, and renders it to PDF with headless Chrome. Logs any skill gaps the posting exposed.",
+    trigger: "/tailor-resume <company or posting>", reads: ["Resumes/master.md", "the posting", "Companies/<company>/research.md"], writes: ["Resumes/versions/<company>-<role>.md", "Companies/<company>/ resume PDF", "Resumes/skills-to-work-on.md"], calls: ["/resume-review", "render.py"], needs: "Google Chrome." },
+  { id: "review", stage: "apply", name: "/resume-review", kind: "skill", origin: "fork",
+    what: "Two reviewers read the resume in parallel, both seated at the company: the hiring manager for the role and a manager from an adjacent team on the panel. You set the two lenses in your profile. Edits both agree on, grounded in master.md, are applied; conflicts come back to you.",
+    trigger: "runs after /tailor-resume and /apply; or /resume-review <file>", reads: ["the resume version", "the posting and Companies/<company>/ research", "Resumes/master.md"], writes: ["the resume version (grounded edits only)"], calls: ["resume-reviewer x2"], needs: "" },
+  { id: "rreviewer", stage: "apply", name: "resume-reviewer", kind: "agent", origin: "fork", indent: true,
+    what: "One reviewer persona. Returns a verdict, what a 6-second skim takes away, coverage of the posting's needs, proposed edits and the questions it would ask in an interview. Read-only and without web access, so it works only from saved research.",
+    trigger: "dispatched twice by /resume-review", reads: ["posting, research, master.md"], writes: [], calls: [], needs: "" },
+  { id: "case", stage: "apply", name: "/company-case-study", kind: "skill", origin: "fork",
+    what: "Researches engineering problems the company has described publicly (its blog, talks, its own engineers' posts; never news or review sites) and writes a 1 to 2 page case study on how you would approach them, every source linked. Checks in with you after the research.",
+    trigger: "/company-case-study <company or posting>", reads: ["Companies/_sources.md (sources already checked)", "the posting"], writes: ["Companies/<company>/research.md, research-cache.json", "case-study.md and its PDF"], calls: ["web search", "render.py"], needs: "Google Chrome." },
+  { id: "assistant", stage: "apply", name: "job-application-assistant", kind: "skill", origin: "changed",
+    what: "The rulebook the other steps read: candidate and behavioral profile, writing style, fit framework, resume and letter templates, interview prep, form answers, web research rules, and the verification checklist every document must pass.",
+    trigger: "loaded by /apply, /interview, /rank and others", reads: [], writes: [], calls: [], needs: "Filled in by /setup." },
+
+  // Interview
+  { id: "interview", stage: "interview", name: "/interview", kind: "command", origin: "changed",
+    what: "Builds a stage-specific prep pack for a scheduled interview: what the company has said publicly, what your submitted documents claim, likely questions, STAR stories and questions to ask. Then offers a mock interview.",
+    trigger: "/interview <company> <stage>", reads: ["Companies/<company>/ submitted documents, research, outcome", "07-interview-prep.md"], writes: ["Companies/<company>/interview-prep-<role>-<stage>.md"], calls: ["web search"], needs: "" },
+  { id: "drill", stage: "interview", name: "/drill", kind: "skill", origin: "fork",
+    what: "Daily spaced-repetition drill. Claude asks each due card cold, grades your answer against the card's rubric, and reschedules it. Ships with four banks (test infrastructure, developer experience, backend core, backend and platform) you can edit or replace.",
+    trigger: "/drill   \"drill me\"   or a card ID", reads: ["Drills/banks/*.md"], writes: ["Drills/state.json"], calls: ["drill.py"], needs: "" },
+  { id: "coding", stage: "interview", name: "Coding practice", kind: "tool", origin: "fork", indent: true,
+    what: "Timed coding problems in the style of online assessments, each with tests. Run one with python3 Drills/coding/run.py p01.",
+    trigger: "python3 Drills/coding/run.py <problem>", reads: ["Drills/coding/problems/"], writes: ["your solutions"], calls: [], needs: "Python 3." },
+
+  // Track
+  { id: "outcome", stage: "track", name: "/outcome", kind: "command", origin: "changed",
+    what: "Records what happened to an application: interview invites, rejections, offers. Also finds applications that went quiet and drafts a short follow-up note in your voice.",
+    trigger: "/outcome <company>   /outcome --follow-up", reads: ["job_search_tracker.csv"], writes: ["job_search_tracker.csv", "Companies/<company>/outcome-<role>.md"], calls: [], needs: "" },
+  { id: "gmail", stage: "track", name: "/gmail-sync", kind: "command", origin: "changed",
+    what: "Reads your inbox for status signals on tracked applications, proposes each change with the email it came from, and writes nothing until you approve the batch.",
+    trigger: "/gmail-sync", reads: ["Gmail (read-only)", "job_search_tracker.csv"], writes: ["the same files as /outcome, after approval"], calls: [], needs: "Gmail MCP server." },
+  { id: "report", stage: "track", name: "/html-report", kind: "command", origin: "changed",
+    what: "Builds a self-contained offline dashboard of your pipeline, with charts and a filterable table, from the tracker and outcome files.",
+    trigger: "/html-report [path]", reads: ["job_search_tracker.csv", "Companies/*/outcome-*.md"], writes: ["reports/application-dashboard.html"], calls: [], needs: "" },
+  { id: "upskill", stage: "track", name: "/upskill", kind: "skill", origin: "upstream",
+    what: "Compares the postings you have seen (or one posting) against your profile, builds a skill-gap heatmap and a learning plan for the gaps that matter most.",
+    trigger: "/upskill   or /upskill <posting>", reads: ["seen_jobs.json", "your profile"], writes: ["upskill/report-*.md"], calls: [], needs: "" }
+];
+
+const board = document.getElementById("board");
+const detail = document.getElementById("detail");
+const ORIGIN_TAG = { fork: '<span class="tag fork">added</span>', changed: '<span class="tag changed">improved</span>', upstream: '<span class="tag">original</span>' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+STAGES.forEach((st, i) => {
+  const col = document.createElement("div");
+  col.className = "stage";
+  col.innerHTML = `<div class="stage-head"><span class="num">${i + 1} of 5</span><h3>${st.name}</h3><p>${st.blurb}</p></div>`;
+  N.filter(n => n.stage === st.id).forEach(n => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "node" + (n.kind === "agent" ? " agent" : "") + (n.indent ? " indent" : "");
+    b.dataset.id = n.id;
+    b.dataset.origin = n.origin;
+    b.innerHTML = `<span class="row"><span class="name">${esc(n.name)}</span>${n.origin === "upstream" ? "" : ORIGIN_TAG[n.origin]}</span><span class="kind">${KIND[n.kind]}</span>`;
+    b.addEventListener("click", () => select(n.id, true));
+    col.appendChild(b);
+  });
+  board.appendChild(col);
+});
+
+function list(items) {
+  return items && items.length ? `<ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<span class="none">Nothing</span>`;
+}
+function select(id, fromClick) {
+  const n = N.find(x => x.id === id);
+  if (!n) return;
+  board.querySelectorAll(".node").forEach(b => b.setAttribute("aria-current", b.dataset.id === id ? "true" : "false"));
+  const stage = STAGES.find(s => s.id === n.stage).name;
+  detail.innerHTML = `
+    <div class="detail-head"><h2>${esc(n.name)}</h2>${ORIGIN_TAG[n.origin]}<span class="tag">${KIND[n.kind]}</span><span class="tag">${stage}</span></div>
+    <p class="what">${esc(n.what)}</p>
+    <div><span class="trigger">${esc(n.trigger)}</span></div>
+    <div class="facts">
+      <div><h4>Reads</h4>${list(n.reads)}</div>
+      <div><h4>Writes</h4>${list(n.writes)}</div>
+      <div><h4>Calls</h4>${list(n.calls)}</div>
+      <div><h4>Needs</h4>${n.needs ? `<p style="font-size:.88rem">${esc(n.needs)}</p>` : `<span class="none">Nothing extra</span>`}</div>
+    </div>`;
+  if (fromClick && window.matchMedia("(max-width: 1060px)").matches) {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    detail.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+}
+
+const counts = { fork: 0, changed: 0, upstream: 0 };
+N.forEach(n => counts[n.origin]++);
+Object.keys(counts).forEach(k => { document.getElementById("count-" + k).textContent = "(" + counts[k] + ")"; });
+
+const toggle = document.getElementById("dimToggle");
+toggle.addEventListener("click", () => {
+  const on = toggle.getAttribute("aria-pressed") !== "true";
+  toggle.setAttribute("aria-pressed", String(on));
+  board.classList.toggle("dim", on);
+});
+
+select("apply", false);
+</script>
+
+</body>
+</html>
